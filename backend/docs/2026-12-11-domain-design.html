@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jabatda 도메인 설계서</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f6f7f9;
+    --border: #d9dde3;
+    --text: #1c2129;
+    --muted: #5b6573;
+    --accent: #2459c9;
+    --accent-soft: #e8effc;
+    --warn-soft: #fff4dc;
+    --warn-border: #e6c36a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181d;
+      --surface: #1e2229;
+      --border: #343a45;
+      --text: #e6e9ee;
+      --muted: #9aa4b2;
+      --accent: #7ea6f5;
+      --accent-soft: #1f2c47;
+      --warn-soft: #3a3118;
+      --warn-border: #8a7230;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    line-height: 1.7;
+    font-size: 16px;
+  }
+  .layout { display: flex; max-width: 1180px; margin: 0 auto; }
+  nav {
+    position: sticky; top: 0; align-self: flex-start;
+    width: 240px; flex-shrink: 0; height: 100vh; overflow-y: auto;
+    padding: 32px 16px 32px 24px; border-right: 1px solid var(--border);
+    font-size: 14px;
+  }
+  nav strong { display: block; margin-bottom: 12px; }
+  nav a { display: block; padding: 4px 0; color: var(--muted); text-decoration: none; }
+  nav a:hover { color: var(--accent); }
+  nav a.sub { padding-left: 14px; }
+  main { flex: 1; min-width: 0; padding: 40px 40px 96px; }
+  h1 { font-size: 30px; margin: 0 0 8px; }
+  h2 { font-size: 22px; margin: 56px 0 12px; padding-top: 16px; border-top: 1px solid var(--border); }
+  h3 { font-size: 18px; margin: 32px 0 8px; }
+  p { margin: 8px 0; }
+  .lead { color: var(--muted); margin-bottom: 24px; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9em; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 5px;
+  }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 16px; font-size: 15px; }
+  th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--surface); font-weight: 600; white-space: nowrap; }
+  ul, ol { padding-left: 22px; margin: 8px 0; }
+  li { margin: 4px 0; }
+  .note, .open {
+    border-radius: 6px; padding: 12px 16px; margin: 16px 0;
+    border: 1px solid var(--border); background: var(--accent-soft);
+  }
+  .open { background: var(--warn-soft); border-color: var(--warn-border); }
+  .note > :first-child, .open > :first-child { margin-top: 0; }
+  .note > :last-child, .open > :last-child { margin-bottom: 0; }
+  .tag-pill {
+    display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px;
+    border: 1px solid var(--border); color: var(--muted); margin-left: 6px; vertical-align: middle;
+  }
+  figure { margin: 16px 0; overflow-x: auto; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  svg { max-width: 100%; height: auto; }
+  svg .box { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
+  svg .title { fill: var(--text); font-size: 15px; font-weight: 600; }
+  svg .sub { fill: var(--muted); font-size: 13px; }
+  svg .line { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+  svg .head { fill: var(--accent); }
+  @media (max-width: 860px) {
+    .layout { display: block; }
+    nav { position: static; width: auto; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 20px 24px; }
+    main { padding: 24px 20px 64px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav>
+  <strong>도메인 설계서</strong>
+  <a href="#overview">1. 한눈에 보기</a>
+  <a href="#terms">2. 용어</a>
+  <a href="#roles">3. 역할</a>
+  <a href="#contexts">4. 바운디드 컨텍스트</a>
+  <a href="#aggregates">5. 애그리거트</a>
+  <a class="sub" href="#agg-tenant">Tenant</a>
+  <a class="sub" href="#agg-user">User</a>
+  <a class="sub" href="#agg-member">Member</a>
+  <a class="sub" href="#agg-invitation">Invitation</a>
+  <a class="sub" href="#agg-refresh-token">RefreshToken</a>
+  <a class="sub" href="#agg-tag">Tag</a>
+  <a class="sub" href="#agg-resource">Resource</a>
+  <a class="sub" href="#agg-reservation">Reservation</a>
+  <a href="#authz">6. 권한과 tenant 격리</a>
+  <a href="#flows">7. 주요 흐름</a>
+  <a href="#decisions">8. 결정과 이유</a>
+  <a href="#open">9. 아직 정하지 않은 것</a>
+</nav>
+
+<main>
+
+<h1>jabatda 도메인 설계서</h1>
+<p class="lead">자원 예약 시스템 jabatda의 백엔드 도메인 모델을 설명한다. 이 프로젝트를 처음 보는 사람이 "어떤 개념이 있고, 각각 무엇을 책임지며, 왜 그렇게 나눴는가"를 파악하는 것이 목적이다.</p>
+
+<section id="overview">
+<h2>1. 한눈에 보기</h2>
+<p>jabatda는 <strong>자원</strong>을 <strong>예약</strong>하는 시스템이다. 자원은 무엇이든 될 수 있고, 첫 번째 대상은 회의실이다.</p>
+<ul>
+  <li>시스템은 여러 조직이 함께 쓴다. 조직 하나를 <strong>tenant</strong>라고 부르며, 자원·구성원·태그·예약은 모두 어느 한 tenant에 속한다.</li>
+  <li>관리자는 자원과 구성원을 관리하고, 둘 다에 <strong>태그</strong>를 붙여 태그로 걸러 볼 수 있다.</li>
+  <li>가입은 <strong>초대 링크</strong>로만 한다. tenant 관리자는 사람들을 자기 tenant로 초대하는 링크를 만든다.</li>
+  <li>tenant는 전체 관리자가 만든 "tenant 생성 초대 링크"로 가입하는 사람이 만들거나, 전체 관리자가 직접 만든다. 어느 쪽이든 tenant와 그 tenant의 첫 관리자가 함께 만들어진다.</li>
+  <li>일반 사용자는 자원 목록과 예약 현황을 보고 예약한다.</li>
+</ul>
+
+<h3>기능 요약</h3>
+<table>
+  <tr><th>대상</th><th>기능</th></tr>
+  <tr><td>관리자</td><td>자원 관리, tenant 이름 수정, 구성원 관리와 역할 부여, 계정 삭제, 비밀번호 초기화, 자원·구성원 태그 관리와 태그 기반 필터 조회, 구성원 초대 링크 생성과 공유, 예약 관리 화면</td></tr>
+  <tr><td>사용자</td><td>초대 링크로 회원가입, 로그인과 로그아웃, 자원 목록 조회와 태그 기반 필터, 자원 예약과 취소, 예약 현황 조회, 내 예약 목록, 탈퇴</td></tr>
+  <tr><td>전체 관리자</td><td>tenant 생성 초대 링크 생성, tenant 직접 생성, tenant 삭제, 전체 관리자 계정 생성과 삭제, tenant를 바꿔 가며 위 관리자 기능 사용</td></tr>
+</table>
+</section>
+
+<section id="terms">
+<h2>2. 용어</h2>
+<table>
+  <tr><th>용어</th><th>코드 이름</th><th>뜻</th></tr>
+  <tr><td>tenant</td><td><code>Tenant</code></td><td>시스템을 쓰는 조직 하나. 데이터가 격리되는 단위다.</td></tr>
+  <tr><td>사용자 계정</td><td><code>User</code></td><td>로그인하는 주체. 어느 tenant에도 속하지 않는 전역 개념이다.</td></tr>
+  <tr><td>구성원</td><td><code>Member</code></td><td>어떤 사용자가 어떤 tenant에 속해 있다는 사실. tenant 안에서의 역할과 태그를 가진다.</td></tr>
+  <tr><td>초대</td><td><code>Invitation</code></td><td>가입할 수 있는 링크의 실체. 구성원 초대와 tenant 생성 초대 두 종류가 있다. 수락하면 사용자 계정과 구성원이 만들어진다.</td></tr>
+  <tr><td>태그</td><td><code>Tag</code></td><td>자원이나 구성원에 붙이는 이름표. 필터링에 쓴다.</td></tr>
+  <tr><td>자원</td><td><code>Resource</code></td><td>예약 대상. 회의실, 장비 등 무엇이든 될 수 있다.</td></tr>
+  <tr><td>예약</td><td><code>Reservation</code></td><td>어떤 구성원이 어떤 자원을 어떤 시간대에 쓴다는 약속.</td></tr>
+  <tr><td>갱신 토큰</td><td><code>RefreshToken</code></td><td>로그인 상태를 이어 가기 위해 서버가 기억하는 값. 이것을 지우면 그 로그인이 끊긴다.</td></tr>
+  <tr><td>요청자</td><td><code>Actor</code></td><td>지금 이 요청을 보낸 사람과 그 권한. 저장되는 데이터가 아니라 요청마다 만들어지는 값이다.</td></tr>
+</table>
+</section>
+
+<section id="roles">
+<h2>3. 역할</h2>
+<table>
+  <tr><th>역할</th><th>범위</th><th>할 수 있는 일</th><th>모델에서의 표현</th></tr>
+  <tr>
+    <td>전체 관리자</td><td>모든 tenant</td>
+    <td>tenant 생성 초대 링크를 만들거나 tenant를 직접 만들고, tenant를 삭제한다. tenant를 바꿔 가며 무엇이든 수정한다. 직접 예약하지는 않는다.</td>
+    <td><code>User.systemAdmin = true</code></td>
+  </tr>
+  <tr>
+    <td>tenant 관리자</td><td>자기 tenant</td>
+    <td>자기 tenant의 이름과 자원·구성원·태그 설정을 수정하고, 구성원 초대 링크를 만들어 공유한다. tenant는 바꿀 수 없다.</td>
+    <td><code>Member.role = ADMIN</code></td>
+  </tr>
+  <tr>
+    <td>일반 사용자</td><td>자기 tenant</td>
+    <td>자원과 예약 현황을 보고 예약한다.</td>
+    <td><code>Member.role = MEMBER</code></td>
+  </tr>
+</table>
+<div class="note">
+  <p>전체 관리자는 tenant에 속하지 않고, 나머지 두 역할은 tenant에 속한다. 그래서 세 역할을 하나의 enum에 넣지 않고 <code>User</code>와 <code>Member</code> 두 곳에 나눠 표현한다. 이유는 <a href="#decisions">8장</a>에 있다.</p>
+</div>
+</section>
+
+<section id="contexts">
+<h2>4. 바운디드 컨텍스트</h2>
+<p>도메인을 다섯 개의 컨텍스트로 나눈다. 각 컨텍스트는 <code>io.github.coolcool.jabatda.&lt;context&gt;</code> 패키지 하나에 대응하며, 그 안은 <code>domain</code>, <code>application</code>, <code>infrastructure</code>, <code>presentation</code> 계층으로 나뉜다.</p>
+
+<table>
+  <tr><th>컨텍스트</th><th>애그리거트</th><th>책임</th></tr>
+  <tr><td><code>tenant</code></td><td><code>Tenant</code></td><td>격리 단위를 정의한다.</td></tr>
+  <tr><td><code>member</code></td><td><code>User</code>, <code>Member</code>, <code>Invitation</code>, <code>RefreshToken</code></td><td>누구인가, 어느 tenant에서 어떤 역할인가, 어떻게 들어오는가, 로그인 상태를 어떻게 유지하는가.</td></tr>
+  <tr><td><code>tag</code></td><td><code>Tag</code></td><td>tenant 안에서 쓰는 태그 목록을 관리한다.</td></tr>
+  <tr><td><code>resource</code></td><td><code>Resource</code></td><td>예약 대상을 관리한다.</td></tr>
+  <tr><td><code>reservation</code></td><td><code>Reservation</code></td><td>누가 어떤 자원을 언제 쓰는지 관리한다.</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 760 380" width="760" height="380" role="img" aria-label="컨텍스트 간 참조 관계">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+
+  <path class="line" marker-end="url(#arrow)" d="M150 150 L315 78"/>
+  <path class="line" marker-end="url(#arrow)" d="M610 150 L445 78"/>
+  <path class="line" marker-end="url(#arrow)" d="M380 165 L380 82"/>
+  <path class="line" marker-end="url(#arrow)" d="M240 195 L308 195"/>
+  <path class="line" marker-end="url(#arrow)" d="M520 195 L452 195"/>
+  <path class="line" marker-end="url(#arrow)" d="M310 300 L175 243"/>
+  <path class="line" marker-end="url(#arrow)" d="M450 300 L585 243"/>
+
+  <rect class="box" x="310" y="20" width="140" height="60" rx="8"/>
+  <text class="title" x="380" y="46" text-anchor="middle">tenant</text>
+  <text class="sub" x="380" y="66" text-anchor="middle">Tenant</text>
+
+  <rect class="box" x="40" y="150" width="200" height="90" rx="8"/>
+  <text class="title" x="140" y="178" text-anchor="middle">member</text>
+  <text class="sub" x="140" y="200" text-anchor="middle">User · Member</text>
+  <text class="sub" x="140" y="220" text-anchor="middle">Invitation · RefreshToken</text>
+
+  <rect class="box" x="310" y="165" width="140" height="60" rx="8"/>
+  <text class="title" x="380" y="191" text-anchor="middle">tag</text>
+  <text class="sub" x="380" y="211" text-anchor="middle">Tag</text>
+
+  <rect class="box" x="520" y="150" width="200" height="90" rx="8"/>
+  <text class="title" x="620" y="188" text-anchor="middle">resource</text>
+  <text class="sub" x="620" y="210" text-anchor="middle">Resource</text>
+
+  <rect class="box" x="280" y="300" width="200" height="60" rx="8"/>
+  <text class="title" x="380" y="326" text-anchor="middle">reservation</text>
+  <text class="sub" x="380" y="346" text-anchor="middle">Reservation</text>
+</svg>
+<figcaption>화살표는 "A가 B의 ID를 가진다"는 뜻이다. 예: <code>Reservation</code>은 <code>resourceId</code>와 <code>memberId</code>를 가진다. <code>reservation</code>도 <code>tenantId</code>를 갖지만 그림에서는 선을 생략했다.</figcaption>
+</figure>
+
+<div class="note">
+  <p>다른 애그리거트는 객체로 참조하지 않고 <strong>ID로만</strong> 참조한다. <code>Reservation</code> 안에 <code>Resource</code> 객체가 들어 있지 않고 <code>resourceId</code>만 들어 있다.</p>
+</div>
+</section>
+
+<section id="aggregates">
+<h2>5. 애그리거트</h2>
+<p>각 애그리거트가 가지는 값과 스스로 지키는 규칙이다. 규칙은 애플리케이션 서비스가 아니라 도메인 객체 안에 구현한다.</p>
+
+<h3 id="agg-tenant">Tenant <span class="tag-pill">tenant</span></h3>
+<table>
+  <tr><th>값</th><th>설명</th></tr>
+  <tr><td><code>id</code></td><td>tenant를 구분하는 고유한 문자열. tenant를 만드는 사람이 만드는 시점에 직접 입력한다. 만들어진 뒤에는 바뀌지 않는다. 다른 애그리거트의 <code>tenantId</code>가 가리키는 값이다.</td></tr>
+  <tr><td><code>name</code></td><td>조직 이름(tenant 이름). 화면에 보여 주는 이름이며 바꿀 수 있다.</td></tr>
+</table>
+<p><strong>규칙</strong></p>
+<ul>
+  <li>만들어지는 길은 둘이다. tenant 생성 초대를 수락하는 사람이 만들거나, 전체 관리자가 직접 만든다.</li>
+  <li>어느 길이든 tenant만 따로 만들 수 없다. 그 tenant의 첫 <code>ADMIN</code>이 될 <code>User</code>와 <code>Member</code>가 반드시 함께 만들어진다.</li>
+  <li><code>id</code>는 시스템 전체에서 유일하다. 형식은 <code>User.loginId</code>와 같다. 4~20자이고 영문 소문자로 시작하며 영문 소문자, 숫자, <code>.</code>, <code>_</code>, <code>-</code>만 쓴다.</li>
+  <li>이름은 그 tenant의 관리자와 전체 관리자가 언제든지 바꿀 수 있다. 이름은 유일하지 않아도 된다. tenant를 구분하는 것은 <code>id</code>다.</li>
+  <li>삭제는 전체 관리자만 할 수 있다.</li>
+  <li>tenant를 삭제하면 그 tenant에 속한 모든 것이 함께 삭제된다. <code>Member</code>와 그 <code>User</code>, <code>RefreshToken</code>, <code>Invitation</code>, <code>Tag</code>, <code>Resource</code>, <code>Reservation</code>이다.</li>
+</ul>
+
+<h3 id="agg-user">User <span class="tag-pill">member</span></h3>
+<p>로그인하는 주체다. tenant에 속하지 않는다.</p>
+<table>
+  <tr><th>값</th><th>설명</th></tr>
+  <tr><td><code>systemAdmin</code></td><td>전체 관리자 여부</td></tr>
+  <tr><td><code>loginId</code></td><td>로그인할 때 쓰는 ID</td></tr>
+  <tr><td><code>name</code></td><td>이름</td></tr>
+  <tr><td><code>password</code></td><td>비밀번호. 원문이 아니라 해시한 값을 저장한다.</td></tr>
+  <tr><td><code>email</code></td><td>이메일</td></tr>
+  <tr><td><code>status</code></td><td><code>ACTIVE</code> 또는 <code>LOCKED</code>(잠김)</td></tr>
+  <tr><td><code>failedLoginCount</code></td><td>연속으로 비밀번호를 틀린 횟수</td></tr>
+  <tr><td><code>mustChangePassword</code></td><td>다음 로그인 때 비밀번호를 바꿔야 하는가</td></tr>
+</table>
+<p><strong>규칙</strong></p>
+<ul>
+  <li><code>loginId</code>와 <code>email</code>은 각각 시스템 전체에서 유일하다. tenant가 달라도 겹칠 수 없다.</li>
+  <li><code>loginId</code>는 4~20자이고 영문 소문자로 시작한다. 영문 소문자, 숫자, <code>.</code>, <code>_</code>, <code>-</code>만 쓴다. 대문자가 들어오면 소문자로 바꾸지 않고 거절한다.</li>
+  <li>비밀번호는 8자 이상 64자 이하이고 영문, 숫자, 특수문자를 모두 포함한다. <code>loginId</code>와 같은 값은 쓸 수 없다. 가입할 때와 본인이 바꿀 때 모두 검증한다.</li>
+  <li>전체 관리자가 아닌 <code>User</code>가 만들어지는 길은 둘뿐이다. 초대를 수락해 가입하거나, 전체 관리자가 tenant를 직접 만들 때 그 tenant의 첫 관리자로 만들어진다. 본인이 초대 없이 가입하는 길은 없다.</li>
+  <li>최초의 전체 관리자는 서버가 기동될 때 하나 만들어진다. <code>loginId</code>는 <code>jabatda_admin</code>으로 고정하고 비밀번호는 환경변수로 받는다. 이 계정은 절대 삭제할 수 없다.</li>
+  <li>최초 전체 관리자 계정이 이미 있으면 서버가 다시 기동되어도 아무것도 바꾸지 않는다. 환경변수의 비밀번호로 덮어쓰지 않는다.</li>
+  <li>예외로, 최초 전체 관리자 계정이 <code>LOCKED</code>인 상태에서 서버가 기동되면 환경변수의 비밀번호로 초기화하고 <code>ACTIVE</code>로 되돌린다.</li>
+  <li>그 밖의 전체 관리자는 전체 관리자만 만들 수 있다. 만들 때 비밀번호는 입력받지 않고 임시 비밀번호를 만들어 <code>mustChangePassword</code>를 켠다. 임시 비밀번호는 만든 전체 관리자에게 한 번 보여 준다.</li>
+  <li><code>jabatda_admin</code>을 제외한 모든 계정은 삭제할 수 있다. 조직 관리자는 자기 tenant 구성원의 계정을, 전체 관리자는 모든 계정을 삭제한다.</li>
+  <li>자기 계정을 스스로 삭제하는 것(탈퇴)은 일반 사용자만 할 수 있다. tenant 관리자와 전체 관리자는 자기 계정을 스스로 삭제할 수 없고, 다른 관리자가 삭제해야 한다.</li>
+  <li>탈퇴할 때는 비밀번호를 한 번 더 받는다. 비밀번호가 맞아야 삭제된다. 되돌릴 수 없는 동작이라 본인이 맞는지 다시 확인하는 것이다.</li>
+  <li>계정을 삭제하면 그 사용자의 <code>Member</code>, <code>RefreshToken</code>, 그리고 그 구성원이 한 <code>Reservation</code>이 함께 삭제된다.</li>
+  <li>계정을 삭제해도 그 사용자가 만든 <code>Invitation</code>은 지우지 않는다. 초대는 계속 쓸 수 있다.</li>
+  <li>비밀번호는 연속 5번까지 틀릴 수 있다. 6번째로 틀리면 <code>LOCKED</code>가 된다. 로그인에 성공하면 횟수는 0으로 돌아간다.</li>
+  <li>틀린 횟수는 로그인에서만 세지 않는다. 본인 비밀번호 변경과 탈퇴에서 현재 비밀번호를 틀린 것도 같은 <code>failedLoginCount</code>에 들어가고, 6번째면 <code>LOCKED</code>가 된다. 로그인해 둔 화면을 다른 사람이 잡고 비밀번호를 계속 시도해 보는 것을 막기 위해서다. 비밀번호를 맞히는지 확인하는 일은 어디서 하든 <code>User</code>의 메서드 하나를 거치게 한다.</li>
+  <li><code>LOCKED</code>인 계정은 비밀번호가 맞아도 로그인할 수 없다. 관리자의 비밀번호 초기화로만 풀린다.</li>
+  <li>비밀번호를 잊었거나 계정이 잠기면 관리자가 초기화한다. 임의로 만든 임시 비밀번호로 바꾸고, 그 값을 관리자에게 한 번 보여 준다. 이메일은 보내지 않는다. 초기화하면 <code>ACTIVE</code>로 돌아가고 횟수는 0이 되며 <code>mustChangePassword</code>가 켜진다.</li>
+  <li><code>mustChangePassword</code>가 켜진 사용자는 비밀번호를 바꾸기 전에는 다른 기능을 쓸 수 없다.</li>
+  <li>본인이 비밀번호를 바꿀 때는 현재 비밀번호와 새 비밀번호를 함께 받는다. 현재 비밀번호가 맞아야 바뀐다.</li>
+</ul>
+
+<h3 id="agg-member">Member <span class="tag-pill">member</span></h3>
+<p>사용자가 tenant에 속해 있다는 사실이다. 역할과 태그는 tenant 안에서만 의미가 있으므로 <code>User</code>가 아니라 여기에 둔다.</p>
+<table>
+  <tr><th>값</th><th>설명</th></tr>
+  <tr><td><code>tenantId</code></td><td>소속 tenant</td></tr>
+  <tr><td><code>userId</code></td><td>어떤 사용자인가</td></tr>
+  <tr><td><code>role</code></td><td><code>ADMIN</code> 또는 <code>MEMBER</code></td></tr>
+  <tr><td><code>tagIds</code></td><td>붙어 있는 태그들. 여러 개 가능</td></tr>
+</table>
+<p><strong>규칙</strong></p>
+<ul>
+  <li>사용자 한 명은 <code>Member</code>를 하나만 가진다. 즉 한 사람은 한 tenant에만 속한다. (<code>userId</code> 유니크)</li>
+  <li>역할은 <code>changeRole</code> 같은 의도를 드러내는 메서드로만 바꾼다.</li>
+  <li>tenant에는 <code>ADMIN</code>이 항상 한 명 이상 있어야 한다. 마지막 <code>ADMIN</code>의 역할은 바꿀 수 없고, 그 계정은 삭제할 수도 없다. 다른 구성원을 함께 봐야 하는 판단이므로 도메인 서비스가 맡는다.</li>
+  <li><code>Member</code>만 따로 지우지 않는다. 한 사람이 한 tenant에만 속하므로 구성원을 내보내는 것은 계정을 삭제하는 것과 같다.</li>
+  <li><code>target</code>이 <code>MEMBER</code>인 태그만 붙일 수 있다.</li>
+</ul>
+<p>구성원 태그는 관리자가 사람들을 묶어 보기 위한 그룹이다. 예를 들어 A팀에서 alpha 프로젝트를 하는 사람은 <code>A</code>, <code>alpha</code> 태그를, A팀에서 beta 프로젝트를 하는 사람은 <code>A</code>, <code>beta</code> 태그를 가진다.</p>
+
+<h3 id="agg-invitation">Invitation <span class="tag-pill">member</span></h3>
+<p>초대 링크의 실체다. 링크의 URL 모양은 도메인이 알지 못하고, 도메인은 토큰만 안다. 종류가 둘이다.</p>
+<ul>
+  <li><strong>구성원 초대</strong>(<code>MEMBER</code>): tenant 관리자가 만든다. 전체 관리자도 tenant를 골라 만들 수 있다. 수락한 사람은 그 tenant의 일반 사용자가 된다.</li>
+  <li><strong>tenant 생성 초대</strong>(<code>TENANT_CREATION</code>): 전체 관리자만 만든다. 수락한 사람은 새 tenant를 만들고 그 tenant의 관리자가 된다.</li>
+</ul>
+<table>
+  <tr><th>값</th><th>설명</th></tr>
+  <tr><td><code>kind</code></td><td><code>MEMBER</code> 또는 <code>TENANT_CREATION</code></td></tr>
+  <tr><td><code>tenantId</code></td><td>어느 tenant로의 초대인가. 구성원 초대에만 있다. tenant 생성 초대는 아직 tenant가 없으므로 비어 있다.</td></tr>
+  <tr><td><code>token</code></td><td>링크에 담기는 추측 불가능한 값</td></tr>
+  <tr><td><code>expiresAt</code></td><td>만료 시각. 만드는 사람이 만들 때 정한다. 비어 있으면 만료되지 않는다.</td></tr>
+  <tr><td><code>invitedBy</code></td><td>만든 사람의 <code>User</code> ID. 전체 관리자는 <code>Member</code>가 없으므로 <code>Member</code> ID로 두지 않는다. 기록으로만 쓰며, 만든 사람의 계정이 삭제되면 더 이상 존재하지 않는 사용자를 가리킬 수 있다.</td></tr>
+  <tr><td><code>status</code></td><td><code>ACTIVE</code>, <code>REVOKED</code>(폐기됨), <code>USED</code>(tenant 생성 초대가 쓰임)</td></tr>
+</table>
+<p><strong>규칙</strong></p>
+<ul>
+  <li>만료되었거나 폐기되었거나 이미 쓰인(<code>USED</code>) 초대는 수락할 수 없다.</li>
+  <li>수락은 곧 회원가입이다. 수락에 성공하면 입력받은 ID, 이름, 비밀번호, 이메일로 <code>User</code>가 만들어진다.</li>
+  <li>구성원 초대를 수락하면 초대에 적힌 tenant에 <code>MEMBER</code> 역할의 <code>Member</code>가 만들어진다.</li>
+  <li>tenant 생성 초대를 수락하면 <code>Tenant</code>가 새로 만들어지고, 그 tenant에 <code>ADMIN</code> 역할의 <code>Member</code>가 만들어진다.</li>
+  <li>구성원 초대는 사용 횟수를 제한하지 않는다. 만료되거나 폐기되기 전까지 여러 사람이 수락할 수 있다.</li>
+  <li>tenant 생성 초대는 한 번만 수락할 수 있다. 수락되면 <code>USED</code>가 되어 다시 쓸 수 없다.</li>
+  <li>만료되지 않는 초대도 폐기할 수 있다.</li>
+  <li>가입은 초대로만 되므로 지금은 한 사용자가 두 번째 tenant에 들어가는 길이 없다. (단일 소속 제한)</li>
+</ul>
+<div class="note">
+  <p><strong><code>Invitation</code>은 다른 애그리거트를 직접 만들지 않는다.</strong> <code>Invitation</code>이 아는 것은 자기가 수락될 수 있는 상태인지와, 수락되었을 때 자기 상태를 바꾸는 일까지다. <code>User</code>, <code>Member</code>, <code>Tenant</code>를 함께 만드는 일은 여러 애그리거트에 걸치므로 <code>member</code> 컨텍스트의 도메인 서비스가 맡는다. <code>Tenant</code>는 <code>tenant</code> 컨텍스트의 것이므로, 이 도메인 서비스는 <code>tenant</code> 컨텍스트가 내놓는 생성 기능을 호출한다.</p>
+</div>
+
+<h3 id="agg-refresh-token">RefreshToken <span class="tag-pill">member</span></h3>
+<p>로그인 상태를 이어 가기 위해 서버가 기억하는 갱신 토큰이다. 접근 토큰은 서버가 기억하지 않으므로 모델에 없다.</p>
+<table>
+  <tr><th>값</th><th>설명</th></tr>
+  <tr><td><code>userId</code></td><td>누구의 로그인인가</td></tr>
+  <tr><td><code>token</code></td><td>추측 불가능한 값. 원문이 아니라 해시한 값을 저장한다.</td></tr>
+  <tr><td><code>expiresAt</code></td><td>만료 시각. 발급 시점부터 14일 뒤</td></tr>
+</table>
+<p><strong>규칙</strong></p>
+<ul>
+  <li>만료된 것은 쓸 수 없다.</li>
+  <li>한 번 쓰면 지워지고 새것이 발급된다. 같은 값을 두 번 쓸 수 없다.</li>
+  <li>사용자의 계정이 잠기거나, 비밀번호가 초기화되거나, 계정이 삭제되면 그 사용자의 것을 모두 지운다.</li>
+  <li>본인이 비밀번호를 바꾸면 그 요청을 보낸 로그인의 것 하나만 남기고 나머지를 지운다. 다른 기기의 로그인은 끊기고, 비밀번호를 바꾼 기기의 로그인은 유지된다.</li>
+  <li>한 사용자가 여러 개를 가질 수 있다. 여러 기기에서 로그인한 경우다.</li>
+  <li>로그아웃하면 그 로그인의 것 하나만 지운다. 다른 기기의 로그인은 그대로다.</li>
+</ul>
+
+<h3 id="agg-tag">Tag <span class="tag-pill">tag</span></h3>
+<p>tenant 안에서 쓰는 태그 하나다. 태그 자체는 이름과 용도만 알고, 어디에 붙어 있는지는 모른다.</p>
+<table>
+  <tr><th>값</th><th>설명</th></tr>
+  <tr><td><code>tenantId</code></td><td>소속 tenant</td></tr>
+  <tr><td><code>target</code></td><td><code>RESOURCE</code>(자원용) 또는 <code>MEMBER</code>(구성원용)</td></tr>
+  <tr><td><code>name</code></td><td>태그 이름</td></tr>
+</table>
+<p><strong>규칙</strong></p>
+<ul>
+  <li><code>(tenantId, target, name)</code> 조합은 유일하다. 자원용 "A팀"과 구성원용 "A팀"은 서로 다른 태그로 함께 존재할 수 있다.</li>
+  <li>태그를 지우면 그 태그가 붙어 있던 모든 <code>Resource</code>와 <code>Member</code>의 <code>tagIds</code>에서도 함께 빠진다. 자원과 구성원 자체는 남는다.</li>
+</ul>
+<div class="note">
+  <p><strong>태그가 어디에 붙었는지는 붙는 쪽이 기억한다.</strong> <code>Resource</code>와 <code>Member</code>가 각자 <code>tagIds</code>를 가진다. "이 태그가 붙은 자원 목록"은 자원 쪽 저장소를 태그 ID로 조회해서 얻는다. <code>target</code>은 연결 정보가 아니라 "이 태그를 어디에 붙일 수 있는가"라는 용도 제한이다.</p>
+</div>
+
+<h3 id="agg-resource">Resource <span class="tag-pill">resource</span></h3>
+<p>예약 대상이다. 회의실에만 해당하는 값(수용 인원, 층, 장비)은 여기에 넣지 않는다.</p>
+<table>
+  <tr><th>값</th><th>설명</th></tr>
+  <tr><td><code>tenantId</code></td><td>소속 tenant</td></tr>
+  <tr><td><code>name</code>, <code>description</code></td><td>이름과 설명</td></tr>
+  <tr><td><code>status</code></td><td><code>ACTIVE</code>(활성) 또는 <code>INACTIVE</code>(비활성). 비활성 자원은 예약을 받지 않는다.</td></tr>
+  <tr><td><code>tagIds</code></td><td>붙어 있는 태그들</td></tr>
+</table>
+<p><strong>규칙</strong></p>
+<ul>
+  <li><code>target</code>이 <code>RESOURCE</code>인 태그만 붙일 수 있다.</li>
+  <li>회의실의 "6인", "3층", "빔프로젝터" 같은 특성은 태그로 표현한다. 수용 인원 같은 숫자 값은 따로 관리하지 않는다.</li>
+  <li>자원은 삭제할 수 있다.</li>
+  <li>삭제하거나 <code>INACTIVE</code>로 바꾸기 전에 화면이 "예약 N건이 사라집니다"라고 확인받을 수 있도록, 그 자원에 잡혀 있는 예약의 수를 조회할 수 있어야 한다.</li>
+  <li>자원이 삭제되거나 <code>INACTIVE</code>로 바뀌면 그 자원의 <code>Reservation</code>이 모두 삭제된다.</li>
+  <li><code>INACTIVE</code>인 자원은 일반 사용자의 자원 목록에 나오지 않는다. 관리자의 목록에는 나온다. <code>ACTIVE</code>인 자원은 예약이 가득 차 있어도 나온다.</li>
+</ul>
+<p>자원별 예약 규칙은 두지 않는다. 자원이 <code>ACTIVE</code>이고 그 시간대에 다른 예약이 없으면 예약할 수 있다.</p>
+
+<h3 id="agg-reservation">Reservation <span class="tag-pill">reservation</span></h3>
+<table>
+  <tr><th>값</th><th>설명</th></tr>
+  <tr><td><code>tenantId</code></td><td>소속 tenant</td></tr>
+  <tr><td><code>resourceId</code></td><td>어떤 자원인가</td></tr>
+  <tr><td><code>memberId</code></td><td>누가 예약했는가. 예약은 구성원만 한다. 전체 관리자는 <code>Member</code>가 없으므로 예약할 수 없다.</td></tr>
+  <tr><td><code>TimeSlot</code></td><td>시작과 끝을 묶은 값 객체. 겹침 판단 메서드를 가진다. 시작 시각은 포함하고 끝 시각은 포함하지 않는다.</td></tr>
+</table>
+<p><strong>스스로 지키는 규칙</strong></p>
+<ul>
+  <li>시간대는 시작이 끝보다 앞서야 한다. 이미 지난 시간대인지는 검사하지 않는다.</li>
+  <li>한 시간대의 끝과 다른 시간대의 시작이 같으면 겹치지 않는다. 10시~11시와 11시~12시는 겹치지 않는다.</li>
+  <li>취소할 수 있는지는 <code>cancel(by, now)</code>가 판단한다. 취소할 권한과 시점을 여기서 검증하고, 통과하면 그 예약을 삭제한다. 취소한 예약은 기록으로 남기지 않는다.
+    <ul>
+      <li>일반 사용자는 자기 예약을 시작 시각 전까지만 취소할 수 있다.</li>
+      <li>tenant 관리자와 전체 관리자는 시점과 상관없이 취소할 수 있다.</li>
+    </ul>
+  </li>
+</ul>
+<p><strong>다른 애그리거트 때문에 삭제되는 경우</strong></p>
+<ul>
+  <li>예약한 자원이 삭제되거나 <code>INACTIVE</code>로 바뀌면 삭제된다.</li>
+  <li>예약한 구성원의 계정이 삭제되면 삭제된다.</li>
+</ul>
+<p>이 경우에도 기록 자체를 지운다. 지난 예약도 함께 지워진다.</p>
+<p>예약에는 상태 값이 없다. 예약은 있거나 없거나 둘 중 하나다.</p>
+<p><strong>여러 애그리거트를 함께 봐야 하는 규칙</strong>은 도메인 서비스가 판단한다.</p>
+<ul>
+  <li>자원이 <code>ACTIVE</code>인가.</li>
+  <li>같은 자원에 시간이 겹치는 예약이 없는가.</li>
+</ul>
+<div class="note">
+  <p>겹침 검사는 "먼저 조회해 보고 없으면 저장"만으로는 동시에 들어온 두 요청을 막지 못한다. 락이나 DB 제약으로 따로 보장해야 한다. 구체적인 방법은 구현 단계에서 정한다.</p>
+</div>
+</section>
+
+<section id="authz">
+<h2>6. 권한과 tenant 격리</h2>
+<ul>
+  <li><code>Member</code>, <code>Tag</code>, <code>Resource</code>, <code>Reservation</code>과 구성원 초대(<code>Invitation</code>)는 <code>tenantId</code>를 가진다. <code>User</code>와 <code>RefreshToken</code>은 tenant에 속하지 않으므로 갖지 않는다. 다른 tenant의 데이터는 조회도 수정도 되지 않아야 한다.</li>
+  <li>애플리케이션 서비스는 요청을 보낸 사람을 <code>Actor</code>로 받는다. <code>Actor</code>는 사용자 ID, 전체 관리자 여부, 지금 다루는 tenant, 그 tenant에서의 역할을 담는다.</li>
+  <li>"이 요청자가 이 tenant의 설정을 바꿀 수 있는가" 같은 판단은 도메인이 한다. 컨트롤러의 애노테이션에만 두지 않는다.</li>
+  <li>전체 관리자의 "tenant 변경"은 저장되는 상태가 아니다. 요청마다 다룰 tenant를 고르는 것이며, 그 tenant에 <code>Member</code>가 없어도 통과한다.</li>
+</ul>
+<div class="note">
+  <p><strong>동시에 들어온 요청에서 깨질 수 있는 규칙.</strong> 아래 규칙은 "먼저 조회해 보고 괜찮으면 저장"만으로는 지켜지지 않는다. 락이나 DB 제약으로 따로 보장해야 하며, 방법은 각 기능을 구현할 때 정한다.</p>
+  <ul>
+    <li>같은 자원에 시간이 겹치는 예약이 없어야 한다.</li>
+    <li><code>loginId</code>와 <code>email</code>이 시스템 전체에서 유일해야 한다. 두 사람이 같은 ID로 동시에 가입하는 경우다.</li>
+    <li><code>Tenant</code>의 <code>id</code>가 시스템 전체에서 유일해야 한다. 두 사람이 같은 <code>id</code>로 동시에 tenant를 만드는 경우다.</li>
+    <li>tenant에 <code>ADMIN</code>이 한 명 이상 남아야 한다. 관리자 두 명이 동시에 서로의 역할을 바꾸는 경우다.</li>
+    <li>tenant 생성 초대가 한 번만 수락되어야 한다. 같은 링크로 두 사람이 동시에 가입하는 경우다.</li>
+  </ul>
+</div>
+<table>
+  <tr><th>행위</th><th>전체 관리자</th><th>tenant 관리자</th><th>일반 사용자</th></tr>
+  <tr><td>tenant 생성 초대 링크 생성, tenant 직접 생성, tenant 삭제</td><td>가능</td><td>불가</td><td>불가</td></tr>
+  <tr><td>tenant 이름 수정</td><td>모든 tenant</td><td>자기 tenant</td><td>불가</td></tr>
+  <tr><td>전체 관리자 계정 생성</td><td>가능</td><td>불가</td><td>불가</td></tr>
+  <tr><td>다룰 tenant 선택</td><td>가능</td><td>불가</td><td>불가</td></tr>
+  <tr><td>자원·태그 관리와 삭제</td><td>모든 tenant</td><td>자기 tenant</td><td>불가</td></tr>
+  <tr><td>구성원 관리, 역할 부여</td><td>모든 tenant</td><td>자기 tenant</td><td>불가</td></tr>
+  <tr><td>구성원 초대 링크 생성</td><td>모든 tenant</td><td>자기 tenant</td><td>불가</td></tr>
+  <tr><td>비밀번호 초기화</td><td>모든 사용자</td><td>자기 tenant의 구성원</td><td>불가</td></tr>
+  <tr><td>다른 사람의 계정 삭제</td><td><code>jabatda_admin</code>을 뺀 모든 계정</td><td>자기 tenant의 구성원</td><td>불가</td></tr>
+  <tr><td>자기 계정 삭제 (탈퇴)</td><td>불가</td><td>불가</td><td>가능</td></tr>
+  <tr><td>자원 조회, 태그로 필터링</td><td>선택한 tenant</td><td>자기 tenant</td><td>자기 tenant</td></tr>
+  <tr><td>자원 예약</td><td>불가</td><td>자기 tenant</td><td>자기 tenant</td></tr>
+  <tr><td>예약 취소</td><td>언제든 가능</td><td>자기 tenant에서 언제든 가능</td><td>자기 예약을 시작 시각 전까지</td></tr>
+  <tr><td>예약 현황 조회</td><td>선택한 tenant</td><td>자기 tenant</td><td>자기 tenant</td></tr>
+  <tr><td>예약 관리 화면 (관리자용)</td><td>선택한 tenant</td><td>자기 tenant</td><td>불가</td></tr>
+  <tr><td>내 예약 목록</td><td>해당 없음</td><td>자기 예약</td><td>자기 예약</td></tr>
+</table>
+</section>
+
+<section id="flows">
+<h2>7. 주요 흐름</h2>
+
+<h3>초대 수락 (회원가입)</h3>
+<ol>
+  <li>tenant 관리자(또는 그 tenant를 고른 전체 관리자)가 구성원 초대를 만든다. 토큰이 발급되고 링크로 공유된다.</li>
+  <li>초대받은 사람이 링크를 열고 ID, 이름, 비밀번호, 이메일을 입력한다.</li>
+  <li><code>Invitation</code>이 스스로 수락 가능한 상태인지(만료·폐기 여부) 검증한다.</li>
+  <li>가입을 맡는 도메인 서비스가 ID와 이메일이 이미 쓰이고 있지 않은지 확인한다.</li>
+  <li>통과하면 <code>User</code>가 만들어지고, 초대에 적힌 tenant에 <code>MEMBER</code> 역할의 <code>Member</code>가 만들어진다.</li>
+</ol>
+
+<h3>tenant 생성</h3>
+<ol>
+  <li>전체 관리자가 tenant 생성 초대를 만든다. 토큰이 발급되고 링크로 공유된다.</li>
+  <li>초대받은 사람이 링크를 열고 자기 계정 정보(ID, 이름, 비밀번호, 이메일)와 tenant 정보(<code>id</code>, 이름)를 입력한다.</li>
+  <li><code>Invitation</code>이 스스로 수락 가능한 상태인지(만료·폐기·사용 여부) 검증한다.</li>
+  <li>가입을 맡는 도메인 서비스가 tenant의 <code>id</code>, 가입자의 ID와 이메일이 이미 쓰이고 있지 않은지 확인한다.</li>
+  <li>통과하면 <code>Tenant</code>, <code>User</code>, 그리고 <code>ADMIN</code> 역할의 <code>Member</code>가 함께 만들어지고, 초대는 <code>USED</code>가 된다. 하나라도 실패하면 아무것도 만들어지지 않고 초대도 그대로 남는다.</li>
+</ol>
+
+<h3>tenant 직접 생성</h3>
+<ol>
+  <li>전체 관리자가 tenant의 <code>id</code>와 이름, 첫 관리자의 계정 정보(ID, 이름, 이메일)를 입력한다. 비밀번호는 입력하지 않는다.</li>
+  <li>tenant의 <code>id</code>, 첫 관리자의 ID와 이메일이 이미 쓰이고 있지 않은지 확인한다.</li>
+  <li>통과하면 <code>Tenant</code>, <code>User</code>, 그리고 <code>ADMIN</code> 역할의 <code>Member</code>가 함께 만들어진다. 셋 중 하나라도 실패하면 아무것도 만들어지지 않는다.</li>
+  <li>첫 관리자의 비밀번호는 임의로 만든 임시 비밀번호이고 <code>mustChangePassword</code>가 켜진다. 임시 비밀번호는 전체 관리자에게 한 번 보여 주고, 전체 관리자가 본인에게 직접 전달한다.</li>
+</ol>
+
+<h3>로그인</h3>
+<ol>
+  <li>사용자가 ID와 비밀번호를 입력한다.</li>
+  <li>계정이 <code>LOCKED</code>이면 거절한다.</li>
+  <li>비밀번호가 틀리면 횟수를 올린다. 6번째로 틀렸으면 <code>LOCKED</code>로 바꾼다.</li>
+  <li>비밀번호가 맞으면 횟수를 0으로 돌리고, 접근 토큰과 갱신 토큰을 발급한다. 갱신 토큰은 <code>RefreshToken</code>으로 저장된다.</li>
+  <li><code>mustChangePassword</code>가 켜져 있으면 비밀번호 변경만 허용한다.</li>
+</ol>
+
+<h3>최초 전체 관리자 생성</h3>
+<ol>
+  <li>서버가 기동되면 <code>loginId</code>가 <code>jabatda_admin</code>인 계정이 있는지 확인한다. 다른 전체 관리자 계정이 있는지는 보지 않는다.</li>
+  <li>있고 잠겨 있지 않으면 아무것도 하지 않는다.</li>
+  <li>있는데 <code>LOCKED</code>이면 환경변수로 받은 비밀번호로 초기화하고 <code>ACTIVE</code>로 되돌린다.</li>
+  <li>없으면 <code>loginId</code> <code>jabatda_admin</code>과 환경변수로 받은 비밀번호로 <code>systemAdmin = true</code>인 <code>User</code>를 만든다. 비밀번호는 해시해서 저장한다.</li>
+</ol>
+
+<h3>자원 예약</h3>
+<ol>
+  <li>구성원이 자원과 시간대를 골라 요청한다.</li>
+  <li>애플리케이션 서비스가 자원을 조회한다.</li>
+  <li>도메인 서비스가 자원 상태와 시간 겹침을 검증한다.</li>
+  <li>통과하면 <code>Reservation</code>이 저장된다.</li>
+</ol>
+
+<h3>예약 현황 조회와 내 예약 목록</h3>
+<ol>
+  <li>예약 현황은 한 tenant의 예약을 기간으로 조회한다. 누가 한 예약이든 모두 나오고, 자원·시간대·예약한 사람을 함께 돌려준다.</li>
+  <li>내 예약 목록은 같은 조회에 <code>memberId</code> 조건을 더한 것이다.</li>
+  <li>예약한 사람의 이름은 <code>Reservation</code>에 없다. <code>memberId</code>로 <code>member</code> 컨텍스트에서 가져온다.</li>
+</ol>
+<p>화면은 둘이다. 사용자용 예약 현황은 달력 형식이 기본이고, 관리자용 예약 관리 화면은 하루 단위로 자원마다 한 줄씩 예약을 막대로 보여 주는 형식이 기본이다. 어떤 모양으로 보여 줄지는 화면이 정한다. 도메인은 두 화면 모두에 같은 조회를 쓴다. 기간으로 조회한 예약을 돌려줄 뿐이며, 관리자 화면은 그 기간이 하루다. 관리자 화면에는 예약이 없는 자원도 줄로 나와야 하므로 그 tenant의 자원 목록을 함께 조회한다.</p>
+
+<h3>로그아웃</h3>
+<ol>
+  <li>사용자가 로그아웃을 요청한다.</li>
+  <li>그 요청에 실려 온 갱신 토큰에 해당하는 <code>RefreshToken</code>을 지운다.</li>
+  <li>브라우저는 가지고 있던 접근 토큰을 버린다. 서버는 접근 토큰을 기억하지 않으므로 따로 할 일이 없다.</li>
+</ol>
+
+<h3>태그로 필터링</h3>
+<ol>
+  <li>태그를 하나 이상 고른다. 자원 목록은 일반 사용자도 걸러 볼 수 있고, 구성원 목록은 관리자만 본다.</li>
+  <li>자원 목록이면 자원 저장소를, 구성원 목록이면 구성원 저장소를 태그 ID로 조회한다.</li>
+</ol>
+<p>필터링은 비즈니스 규칙이 아니라 조회 조건이므로 저장소의 쿼리로 처리한다.</p>
+</section>
+
+<section id="decisions">
+<h2>8. 결정과 이유</h2>
+
+<h3>자원의 이름은 <code>Resource</code>다</h3>
+<p><code>ReservableResource</code>처럼 "예약 가능한"을 이름에 붙이지 않는다. 이 시스템의 자원은 전부 예약 대상이라 그 말이 구분해 주는 것이 없다. "지금 예약을 받는가"는 타입이 아니라 <code>status</code>로 표현한다.</p>
+
+<h3><code>User</code>와 <code>Member</code>를 나눈다</h3>
+<p>전체 관리자는 tenant에 속하지 않는다. 사용자 하나에 <code>tenantId</code>와 역할을 함께 두면 전체 관리자의 <code>tenantId</code>가 비어야 하고, "전체 관리자인데 tenant가 있는" 잘못된 상태도 만들 수 있게 된다. 로그인 주체(<code>User</code>)와 tenant 소속(<code>Member</code>)을 나누면 이런 상태가 생기지 않는다.</p>
+
+<h3>한 사람은 한 tenant에만 속한다 (현재 정책)</h3>
+<p>모델은 한 사용자가 여러 <code>Member</code>를 가질 수 있는 구조지만, 지금은 정책상 하나로 제한한다. 여러 tenant에 속하게 하면 일반 사용자에게도 tenant 전환 화면이 필요해지는데 아직 그럴 필요가 없다. 나중에 필요해지면 제한만 풀면 된다. 반대로 처음부터 합쳐 두었다가 나중에 나누는 것은 데이터 이전이 필요해 훨씬 비싸다.</p>
+
+<h3><code>Tag</code>는 하나의 애그리거트이고 <code>target</code>으로 용도를 나눈다</h3>
+<ul>
+  <li>문자열이 아니라 애그리거트인 이유: 관리자가 태그의 이름을 바꾸거나 지울 수 있어야 한다. 문자열로 흩어져 있으면 이름을 바꿀 때 모든 자원과 구성원을 고쳐야 한다.</li>
+  <li><code>target</code>을 두는 이유: 구성원 태그("A팀", "alpha")와 자원 태그("3층", "빔프로젝터")는 성격이 다르다. 섞여 있으면 구성원에게 태그를 붙이는 화면에 "빔프로젝터"가 함께 나온다.</li>
+  <li>애그리거트를 둘로 쪼개지 않는 이유: 만들기, 이름 바꾸기, 지우기의 동작이 완전히 같다.</li>
+</ul>
+
+<h3>구성원 태그는 필터링에만 쓴다</h3>
+<p>"특정 태그를 가진 구성원만 이 자원을 예약할 수 있다" 같은 규칙은 넣지 않는다. 예약 규칙 자체를 지금은 두지 않기 때문이다. 예약 규칙과 태그의 연결은 나중에 고도화할 내용으로 남겨 둔다.</p>
+
+<h3>회의실 전용 값은 공통 모델에 넣지 않는다</h3>
+<p>자원은 무엇이든 될 수 있어야 한다. 수용 인원이나 층 같은 값을 <code>Resource</code>에 넣으면 회의실이 아닌 자원에서 의미 없는 필드가 된다. 이런 특성은 태그로 표현하고, 숫자로 비교하는 기능("6인 이상")은 만들지 않는다.</p>
+
+<h3>예약 규칙을 두지 않는다</h3>
+<p>예약 가능 시간대나 최대 예약 길이 같은 자원별 규칙은 지금 필요하지 않다. 그 시간대에 예약이 없으면 예약할 수 있다는 규칙 하나만 둔다. 필요해지면 <code>Resource</code>에 예약 규칙을 담는 값 객체를 추가하는 방식으로 확장한다.</p>
+
+<h3>가입은 초대 링크로만 한다</h3>
+<p>누구나 가입할 수 있으면 어느 tenant에도 속하지 않은 사용자가 생긴다. 초대 수락과 가입을 한 동작으로 묶으면 일반 사용자는 항상 tenant 하나에 속한 상태로만 존재한다.</p>
+
+<h3>tenant는 첫 관리자와 함께 만들어진다</h3>
+<p>tenant에는 관리자가 항상 한 명 이상 있어야 한다. 전체 관리자가 빈 tenant를 먼저 만들면 관리자가 없는 tenant가 생긴다. tenant 생성과 첫 관리자 계정의 생성을 한 동작으로 묶으면 그런 상태가 생기지 않는다. 초대 링크로 만들 때는 가입하는 사람이, 전체 관리자가 직접 만들 때는 함께 입력한 계정이 첫 관리자가 된다.</p>
+
+<h3>구성원 초대에는 역할을 담지 않는다</h3>
+<p>구성원 초대로 가입한 사람은 항상 일반 사용자다. 관리자로 만들려면 가입한 뒤에 역할을 부여한다. 관리자 권한이 링크를 가진 누구에게나 넘어가는 일을 막기 위해서다.</p>
+
+<h3>구성원 초대는 횟수가 아니라 시간으로 끝난다</h3>
+<p>구성원 초대에는 사용 횟수를 두지 않고 만료 시각만 둔다. 여러 사람을 한 번에 초대할 때 링크 하나를 공유하면 되고, 관리자가 횟수를 계산할 필요가 없다. 만료 기간은 만들 때 고르며 만료되지 않게도 만들 수 있다. 잘못 퍼진 링크는 폐기로 막는다. tenant 생성 초대만은 한 번만 쓸 수 있다. 여러 번 쓰이면 링크 하나로 tenant가 여러 개 만들어지기 때문이다.</p>
+
+<h3>최초 전체 관리자는 서버 기동 때 만든다</h3>
+<p>가입은 초대로만 되는데 전체 관리자는 tenant에 속하지 않으므로, 첫 계정은 시스템 밖에서 넣어 줘야 한다. 비밀번호를 환경변수로 받으면 코드와 저장소에 비밀번호가 남지 않는다. <code>loginId</code>를 고정하는 것은 "최초 계정"을 식별해 삭제를 막기 위해서다.</p>
+
+<h3>최초 전체 관리자는 잠겼을 때만 재기동으로 복구한다</h3>
+<p>최초 전체 관리자의 <code>loginId</code>는 고정이라 누군가 일부러 비밀번호를 틀려 계정을 잠글 수 있다. 전체 관리자가 한 명뿐이면 초기화해 줄 사람이 없으므로, 서버를 운영하는 사람이 재기동으로 복구할 수 있게 했다. 잠기지 않았을 때는 덮어쓰지 않는다. 화면에서 바꾼 비밀번호가 재기동 때마다 환경변수 값으로 되돌아가면 안 되기 때문이다.</p>
+
+<h3><code>loginId</code>에 대문자를 받지 않는다</h3>
+<p>대소문자를 구분하지 않으려는 것이 목적이다. 대문자를 받아서 소문자로 바꿔 저장하는 방법도 있지만, 그러면 입력한 것과 저장된 것이 달라진다. 처음부터 소문자만 받으면 사용자가 입력한 그대로가 자기 ID다.</p>
+
+<h3>로그인 상태는 토큰으로 유지한다</h3>
+<p>서버가 로그인 정보를 기억하는 세션 방식이 더 단순하지만, 서버를 여러 대로 늘리거나 웹 외의 화면을 붙일 때를 고려해 토큰 방식을 골랐다. 토큰은 발급하고 나면 만료될 때까지 유효하므로, 계정 잠금이나 비밀번호 초기화 때 로그인을 끊을 수 있도록 토큰을 둘로 나눈다. 서버가 기억하는 갱신 토큰은 <code>RefreshToken</code>이라는 별도 모델로 둔다.</p>
+<table>
+  <tr><th>토큰</th><th>수명</th><th>서버가 기억하는가</th><th>브라우저에서 두는 곳</th></tr>
+  <tr><td>접근 토큰</td><td>30분</td><td>아니오</td><td>메모리</td></tr>
+  <tr><td>갱신 토큰</td><td>14일</td><td>예</td><td>JavaScript가 읽을 수 없는 쿠키</td></tr>
+</table>
+<ul>
+  <li>요청마다 접근 토큰을 보낸다. 만료되면 갱신 토큰으로 새 접근 토큰을 받는다.</li>
+  <li>갱신할 때 갱신 토큰도 새것으로 바꾼다. 한 번 쓴 갱신 토큰은 다시 쓸 수 없다.</li>
+  <li>본인이 비밀번호를 바꾸면 비밀번호를 바꾼 기기의 갱신 토큰만 남기고 나머지를 지운다. 비밀번호를 바꾸는 것은 대개 다른 곳의 로그인을 믿을 수 없게 되었을 때인데, 지금 쓰고 있는 기기까지 끊으면 바꾸자마자 다시 로그인해야 한다.</li>
+  <li>계정이 잠기거나, 비밀번호가 초기화되거나, 계정이 삭제되면 그 사용자의 갱신 토큰을 모두 지운다. 이미 발급된 접근 토큰은 수명이 끝날 때까지 통하므로, 로그인은 늦어도 30분 안에 끊긴다.</li>
+  <li>두 수명은 설정값으로 두어 코드를 고치지 않고 바꿀 수 있게 한다.</li>
+</ul>
+
+<h3><code>RefreshToken</code>은 <code>member</code> 컨텍스트에 둔다</h3>
+<p>인증만 따로 떼어 <code>auth</code> 컨텍스트를 만드는 방법도 있다. 하지만 잠금, 비밀번호 규칙, 비밀번호 초기화가 모두 <code>User</code>의 규칙이고, 갱신 토큰을 지워야 하는 때도 전부 <code>User</code>의 상태가 바뀔 때다. 나누면 두 컨텍스트가 계속 서로를 불러야 하므로 같은 컨텍스트에 둔다. <code>User</code> 안에 넣지 않고 별도 애그리거트로 두는 것은 한 사용자가 여러 개를 가질 수 있고, 로그인할 때마다 생기고 지워져 <code>User</code>와 수명이 다르기 때문이다.</p>
+
+<h3>자원이나 사람이 없어지면 예약도 지운다</h3>
+<p>자원이 삭제되거나 예약을 받지 않게 되면 그 자원의 예약은 의미가 없고, 계정이 삭제된 사람의 예약도 마찬가지다. 기록을 지운다. 예약한 사람에게 알리는 기능은 없다.</p>
+
+<h3>맞닿은 예약은 겹치지 않는다</h3>
+<p>10시~11시 예약과 11시~12시 예약은 함께 있을 수 있어야 한다. 그래서 <code>TimeSlot</code>은 시작 시각을 포함하고 끝 시각을 포함하지 않는 구간으로 본다. 끝 시각까지 포함하면 연달아 잡는 예약이 모두 거절된다.</p>
+
+<h3>비활성 자원은 일반 사용자에게 보이지 않는다</h3>
+<p>일반 사용자의 목록은 "예약할 수 있는 대상"을 보여 주는 곳이다. 예약을 받지 않는 자원이 섞여 있으면 고를 수 없는 항목이 보이게 된다. 예약이 가득 찬 자원은 다르다. 다른 시간대에는 예약할 수 있으므로 그대로 보여 준다. 관리자에게는 비활성 자원도 보여야 다시 활성으로 바꿀 수 있다.</p>
+
+<h3>예약 현황에서는 예약 정보를 모두 보여 준다</h3>
+<p>같은 tenant의 구성원끼리는 누가 언제 무엇을 예약했는지 가리지 않는다. 누가 쓰고 있는지 알아야 양보를 부탁하거나 일정을 맞출 수 있기 때문이다. 다른 tenant의 예약은 보이지 않는다.</p>
+
+<h3>초대를 만든 사람이 없어져도 초대는 남는다</h3>
+<p>구성원 초대는 만든 사람이 아니라 tenant에 사람을 들이기 위한 것이다. 만든 관리자의 계정이 삭제되었다고 이미 공유한 링크가 갑자기 끊기면 초대받은 사람이 가입하지 못한다. 잘못된 링크는 다른 관리자가 폐기할 수 있다. tenant 생성 초대도 같다.</p>
+
+<h3>로그아웃은 그 기기의 로그인만 끊는다</h3>
+<p>로그아웃하면 그 요청에 해당하는 <code>RefreshToken</code> 하나만 지운다. 한 기기에서 로그아웃했다고 다른 기기까지 끊기면 불편하다. 모든 기기의 로그인을 끊어야 하는 경우(잠금, 비밀번호 초기화)는 따로 정해 두었다.</p>
+
+<h3>취소한 예약은 남기지 않는다</h3>
+<p>취소한 예약을 보여 주는 화면이 없다. 예약 현황, 내 예약 목록, 예약 관리 화면은 모두 지금 잡혀 있는 예약만 보여 준다. 쓰이지 않는 기록을 상태 값으로 남겨 두면 모든 조회가 "취소되지 않은 것만"이라는 조건을 달아야 하고, 하나라도 빠뜨리면 취소한 예약이 겹침으로 판정된다. 그래서 취소하면 지운다. 자원이나 계정이 삭제될 때 예약을 지우는 것과도 방식이 같아진다.</p>
+
+<h3>지난 시간대의 예약을 막지 않는다</h3>
+<p>이미 지난 시간대를 예약해도 다른 사람에게 피해가 없고, 사용한 뒤에 기록을 남기는 용도로 쓸 수 있다. 굳이 규칙을 두지 않는다.</p>
+
+<h3>tenant는 <code>id</code>로 구분하고 이름은 바꿀 수 있게 둔다</h3>
+<p>자원, 구성원, 태그, 예약은 모두 <code>tenantId</code>로 tenant를 가리킨다. 이름으로 가리키면 이름을 바꿀 때 모든 데이터를 고쳐야 한다. <code>id</code>는 한 번 정하면 바뀌지 않으므로 조직 관리자가 이름을 언제 바꿔도 다른 데이터에 영향이 없다. <code>id</code>는 tenant를 실제로 만드는 사람이 만드는 시점에 입력한다. 초대 링크로 만들 때는 가입하는 사람이, 직접 만들 때는 전체 관리자가 입력한다. 그 tenant가 어떤 곳인지 아는 사람이 뜻이 드러나는 <code>id</code>를 지을 수 있기 때문이다. <code>id</code>의 형식을 <code>loginId</code>와 같게 한 것은 규칙을 하나로 통일해 안내와 검증을 단순하게 하기 위해서다. tenant를 <code>id</code>로 가리키므로 이름은 다른 tenant와 겹쳐도 문제가 없다.</p>
+
+<h3><code>Tenant</code>에 활성/비활성 상태를 두지 않는다</h3>
+<p>비활성일 때 무엇을 막을지 정해진 것이 없고 지금 필요한 기능도 아니다. 필요해지면 그때 상태와 규칙을 함께 추가한다.</p>
+
+<h3>비밀번호는 종류를 섞어 8자 이상으로 받는다</h3>
+<p>영문, 숫자, 특수문자를 모두 포함하게 한다. 국내 서비스에서 익숙한 형태이고 규칙을 한 줄로 안내할 수 있다. 대문자와 소문자를 따로 요구하지는 않는다. 긴 비밀번호를 막을 이유가 없어 최대 길이는 64자로 넉넉히 둔다.</p>
+
+<h3>탈퇴는 일반 사용자만 스스로 한다</h3>
+<p>일반 사용자의 계정은 없어져도 그 사람의 예약만 사라진다. 그래서 본인이 원하면 스스로 지울 수 있게 한다. 관리자 계정은 다르다. 실수로 자기 계정을 지우면 tenant나 시스템을 관리할 사람이 줄어들고, 되돌릴 수도 없다. 그래서 관리자의 계정은 다른 관리자가 지우게 한다. 다른 사람의 확인을 한 번 거치게 하려는 것이다.</p>
+
+<h3>잠긴 계정은 관리자만 푼다</h3>
+<p>일정 시간이 지나면 저절로 풀리게 하는 방법도 있지만, 푸는 길을 비밀번호 초기화 하나로 통일했다. 잠김을 푸는 기능을 따로 만들지 않아도 되고, 잠길 만큼 틀린 사람은 어차피 비밀번호를 새로 받아야 한다.</p>
+
+<h3>비밀번호 초기화는 관리자가 한다</h3>
+<p>본인 인증 후 이메일로 임시 비밀번호를 보내는 방식이 일반적이지만, 이 프로젝트에는 메일을 보낼 서버가 없다. 그래서 관리자가 초기화하고 임시 비밀번호를 본인에게 직접 전달한다. 임시 비밀번호는 관리자도 알고 있으므로, 본인이 로그인하면 반드시 새 비밀번호로 바꾸게 한다.</p>
+
+<h3>태그를 지우면 붙어 있던 연결도 지운다</h3>
+<p>사용 중인 태그의 삭제를 막는 방법도 있지만, 관리자가 태그를 지우려는 의도를 그대로 따르기로 했다. 연결 정보는 <code>Resource</code>와 <code>Member</code>가 갖고 있으므로, 태그 삭제는 두 컨텍스트에 알려 <code>tagIds</code>에서 빼게 해야 한다. 알리는 방법(도메인 이벤트 등)은 구현 단계에서 정한다.</p>
+</section>
+
+<section id="open">
+<h2>9. 아직 정하지 않은 것</h2>
+<p>기능 목록의 항목은 모두 확정되었다. 아래는 구현 방법으로 남겨 둔 것이며, 해당 기능을 구현할 때 정한다.</p>
+<ul>
+  <li><strong>동시 요청에서 규칙을 지키는 방법.</strong> <a href="#authz">6장</a>에 적은 다섯 가지 규칙을 락으로 지킬지 DB 제약으로 지킬지.</li>
+  <li><strong>삭제를 다른 컨텍스트에 알리는 방법.</strong> 한 컨텍스트에서 무언가 지워지면 다른 컨텍스트의 데이터도 함께 지워져야 하는 경우가 넷이다. 알리는 방법(도메인 이벤트 등)을 정해야 한다.
+    <ul>
+      <li>태그 삭제 → <code>resource</code>와 <code>member</code>가 <code>tagIds</code>에서 뺀다.</li>
+      <li>자원 삭제 또는 <code>INACTIVE</code> 전환 → <code>reservation</code>이 그 자원의 예약을 지운다.</li>
+      <li>계정 삭제 → <code>reservation</code>이 그 구성원의 예약을 지운다.</li>
+      <li>tenant 삭제 → <code>member</code>, <code>tag</code>, <code>resource</code>, <code>reservation</code>이 그 tenant의 데이터를 모두 지운다.</li>
+    </ul>
+  </li>
+</ul>
+</section>
+
+</main>
+</div>
+</body>
+</html>
