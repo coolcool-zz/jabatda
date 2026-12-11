@@ -1,0 +1,22 @@
+.swatch {
+  min-width: 0;
+}
+
+.color {
+  height: 76px;
+  border: 1px solid rgba(32, 45, 58, 0.06);
+  border-radius: var(--radius-lg);
+}
+
+.name {
+  display: block;
+  margin-top: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.code {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}

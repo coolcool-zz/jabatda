@@ -1,0 +1,34 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  letter-spacing: var(--letter-spacing-tight);
+  white-space: nowrap;
+}
+
+.logo svg {
+  flex: none;
+}
+
+.frame {
+  stroke: var(--color-deep);
+}
+
+.dot {
+  fill: var(--color-steel);
+}
+
+.onDark {
+  color: var(--color-text-inverse);
+}
+
+.onDark .frame {
+  stroke: var(--color-cloud);
+}
+
+.onDark .dot {
+  fill: var(--color-mist);
+}
