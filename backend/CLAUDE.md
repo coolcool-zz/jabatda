@@ -20,14 +20,14 @@ io.github.coolcool.jabatda
 └── <context>            예: resource, reservation
     ├── domain           애그리거트, 엔티티, 값 객체, 도메인 서비스, 도메인 이벤트, 리포지토리 인터페이스
     ├── application      유스케이스(애플리케이션 서비스), 커맨드/결과 객체
-    ├── infrastructure   리포지토리 구현, 외부 시스템 연동, 설정
+    ├── infrastructure   리포지토리 구현, 영속성 엔티티(JPA)와 매퍼, 외부 시스템 연동, 설정
     └── presentation     컨트롤러, 요청/응답 DTO
 ```
 
 의존 방향은 `presentation → application → domain ← infrastructure`다.
 
 - `domain`은 다른 계층을 참조하지 않는다. Spring Web, HTTP, 외부 API 클라이언트 타입도 참조하지 않는다.
-- `domain`의 엔티티에는 JPA 매핑 애노테이션을 직접 붙인다. 별도의 영속성 전용 엔티티를 두지 않는다.
+- 도메인 모델과 영속성 엔티티를 분리한다. `domain`은 JPA(`jakarta.persistence`)와 Spring Data를 참조하지 않는다. `@Entity`가 붙는 영속성 엔티티와, 도메인 모델과 영속성 엔티티 사이를 옮기는 매퍼는 `infrastructure`에 둔다.
 - 다른 컨텍스트의 애그리거트는 객체 참조가 아니라 ID로 참조한다.
 
 ## domain: 비즈니스 로직이 있는 곳
@@ -71,6 +71,7 @@ io.github.coolcool.jabatda
 인프라 계층은 도메인이 정의한 인터페이스를 구현하고 외부(DB, 외부 API, 메시징)와 연결한다. 여기서의 오류는 컴파일이나 단위 테스트로 잘 드러나지 않으므로, 추측으로 작성하지 않고 명세를 확인한 뒤 작성한다.
 
 - **도메인 인터페이스 계약**: 구현이 인터페이스가 약속한 것을 그대로 지키는지 확인한다. 없을 때 `null`인지 예외인지, 정렬 순서, 경계값 포함 여부(시간 구간의 시작/끝이 포함인지)를 인터페이스에 적힌 대로 맞춘다.
+- **영속성 엔티티와 매퍼**: 영속성 엔티티는 테이블 모양만 표현하고 비즈니스 로직을 갖지 않는다. 리포지토리 구현은 도메인 모델을 받아 도메인 모델을 돌려주며, 영속성 엔티티가 `infrastructure` 밖으로 나가지 않게 한다. 매퍼가 도메인 모델의 모든 필드를 빠짐없이 양방향으로 옮기는지 테스트로 확인한다.
 - **DB 매핑**: 컬럼 타입, 길이, `nullable`, 유니크 제약, 인덱스가 도메인 불변식과 일치하는지 확인한다. 도메인에서 필수인 값은 DB에서도 `NOT NULL`이어야 한다.
 - **쿼리**: 직접 작성한 JPQL/네이티브 쿼리는 조건의 경계(`<` 와 `<=`), `null` 처리, 시간대를 확인하고, 실제 DB를 띄우는 테스트(`@DataJpaTest`)로 검증한다.
 - **동시성**: 예약 중복처럼 동시 요청에서 깨질 수 있는 규칙은 애플리케이션의 사전 조회만으로 보장되지 않는다. 락이나 DB 제약으로 보장되는지 확인한다.
@@ -86,8 +87,8 @@ io.github.coolcool.jabatda
 
 ## Kotlin / Spring 주의점
 
-- JPA 엔티티는 `data class`로 만들지 않는다. 동등성은 식별자 기준으로 판단한다. 값 객체는 `data class`나 `@JvmInline value class`를 쓴다.
-- 엔티티의 `open`과 기본 생성자는 Gradle 플러그인(`plugin.jpa`, `allOpen`)이 처리하므로 직접 붙이지 않는다.
+- 도메인 엔티티와 영속성 엔티티는 `data class`로 만들지 않는다. 동등성은 식별자 기준으로 판단한다. 값 객체는 `data class`나 `@JvmInline value class`를 쓴다.
+- 영속성 엔티티의 `open`과 기본 생성자는 Gradle 플러그인(`plugin.jpa`, `allOpen`)이 처리하므로 직접 붙이지 않는다.
 - `!!`를 쓰지 않는다. `null`이 될 수 있는 값은 타입으로 표현하고 명시적으로 처리한다.
 - 의존성은 생성자 주입으로 받는다.
 - `spring.jpa.open-in-view`는 꺼져 있다. 지연 로딩이 필요한 데이터는 트랜잭션 안에서 조회를 끝낸다.
