@@ -20,8 +20,10 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
 
-    // 로컬 개발용 인메모리 DB. 운영 DB가 정해지면 해당 드라이버를 추가한다.
+    // 로컬 개발과 테스트용 인메모리 DB.
     runtimeOnly("com.h2database:h2")
+    // 운영 DB. prod 프로필에서 쓴다.
+    runtimeOnly("org.postgresql:postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
