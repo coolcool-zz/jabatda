@@ -1,0 +1,17 @@
+# SITE_ADDRESS 가 도메인(예: jabatda.example.com)이면 Caddy가 HTTPS 인증서를 자동으로 발급한다.
+# 비어 있으면 :80 으로 HTTP만 받는다. (로컬 확인용)
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# API 요청은 경로를 그대로 둔 채 백엔드로 넘긴다. 백엔드의 API 경로는 /api 로 시작해야 한다.
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	# 그 밖의 요청은 정적 파일로 응답한다. 파일이 없으면 SPA의 index.html을 돌려준다.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
