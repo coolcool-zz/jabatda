@@ -14,3 +14,18 @@
 | `frontend/` | 웹 화면. 백엔드 API를 호출하는 SPA입니다. | TypeScript, React, Vite, npm |
 
 실행 방법과 개발 규칙은 각 디렉토리의 `CLAUDE.md`에 있습니다.
+
+## Docker로 한 번에 띄우기
+
+DB(PostgreSQL), 백엔드, 웹(Caddy)을 Docker Compose로 함께 띄웁니다.
+
+```bash
+cp .env.example .env            # POSTGRES_PASSWORD 를 채웁니다
+docker compose up -d --build    # http://localhost 로 접속합니다
+docker compose logs -f backend  # 백엔드 로그
+docker compose down             # 내립니다. 데이터는 볼륨에 남습니다
+```
+
+- 밖으로 열리는 것은 웹의 80, 443 포트뿐입니다. 로컬에서 이 포트를 이미 쓰고 있으면 `.env`의 `HTTP_PORT`, `HTTPS_PORT`를 바꿉니다.
+- `/api`로 시작하는 요청은 백엔드로, 나머지는 프론트엔드 정적 파일로 갑니다.
+- `.env`의 `SITE_ADDRESS`에 도메인을 적으면 HTTPS 인증서가 자동으로 발급됩니다.
