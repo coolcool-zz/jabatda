@@ -369,17 +369,19 @@
 </ul>
 
 <h3 id="agg-tag">Tag <span class="tag-pill">tag</span></h3>
-<p>tenant 안에서 쓰는 태그 하나다. 태그 자체는 이름과 용도만 알고, 어디에 붙어 있는지는 모른다.</p>
+<p>tenant 안에서 쓰는 태그 하나다. 태그 자체는 이름과 용도와 색만 알고, 어디에 붙어 있는지는 모른다.</p>
 <table>
   <tr><th>값</th><th>설명</th></tr>
   <tr><td><code>tenantId</code></td><td>소속 tenant</td></tr>
   <tr><td><code>target</code></td><td><code>RESOURCE</code>(자원용) 또는 <code>MEMBER</code>(구성원용)</td></tr>
   <tr><td><code>name</code></td><td>태그 이름. 30자까지다.</td></tr>
+  <tr><td><code>color</code></td><td>태그의 색 이름(<code>TagColor</code>). <code>GRAY</code>, <code>RED</code>, <code>YELLOW</code>, <code>GREEN</code>, <code>BLUE</code> 중 하나이며, 고르지 않으면 <code>GRAY</code>다.</td></tr>
 </table>
 <p><strong>규칙</strong></p>
 <ul>
   <li><code>(tenantId, target, name)</code> 조합은 유일하다. 자원용 "A팀"과 구성원용 "A팀"은 서로 다른 태그로 함께 존재할 수 있다.</li>
   <li>이름은 바꿀 수 있다. 바꾼 이름도 위 조합이 유일해야 한다. 붙어 있는 쪽은 태그를 ID로 가리키므로 이름을 바꿔도 연결은 그대로다.</li>
+  <li>색은 바꿀 수 있다. 색은 태그를 눈으로 구분하는 데만 쓰며 유일성이나 다른 규칙에 영향을 주지 않는다. 도메인은 색의 이름만 알고 실제 색 값은 화면이 정한다. 색 값을 도메인에 두면 화면의 색을 조정할 때마다 저장된 데이터를 고쳐야 하기 때문이다.</li>
   <li>태그를 지우면 그 태그가 붙어 있던 모든 <code>Resource</code>와 <code>Member</code>의 <code>tagIds</code>에서도 함께 빠진다. 자원과 구성원 자체는 남는다.</li>
 </ul>
 <div class="note">

@@ -238,14 +238,14 @@
     </div>
     <div class="group" id="tags">
       <div class="group-head"><h3>4.6 태그</h3><span>4개</span></div>
-      <p>자원용 태그와 구성원용 태그를 <code>target</code>(<code>RESOURCE</code> 또는 <code>MEMBER</code>)으로 구분합니다.</p>
+      <p>자원용 태그와 구성원용 태그를 <code>target</code>(<code>RESOURCE</code> 또는 <code>MEMBER</code>)으로 구분합니다. <code>color</code>는 태그의 색 이름으로 <code>GRAY</code>, <code>RED</code>, <code>YELLOW</code>, <code>GREEN</code>, <code>BLUE</code> 중 하나입니다. 서버는 이름만 저장하고, 실제 색 값은 화면이 정합니다. 색 값을 서버에 두지 않은 것은 색을 조정할 때 저장된 데이터를 고치지 않아도 되게 하기 위해서입니다.</p>
       <div class="table-scroll">
         <table>
           <thead><tr><th>번호</th><th>메서드</th><th>경로</th><th>하는 일</th><th>누가</th><th>보내는 값</th><th>받는 값</th></tr></thead>
           <tbody>
-            <tr><td><span class="id">API-28</span></td><td class="m">GET</td><td class="path"><code>/api/tenants/{tenantId}/tags?target=</code></td><td>그 용도의 태그 목록입니다.</td><td class="who">조직 소속</td><td>없음</td><td><code>[{ id, name }]</code></td></tr>
-            <tr><td><span class="id">API-29</span></td><td class="m">POST</td><td class="path"><code>/api/tenants/{tenantId}/tags</code></td><td>태그를 만듭니다.</td><td class="who">관리자</td><td><code>{ target, name }</code></td><td><code>{ id, name }</code></td></tr>
-            <tr><td><span class="id">API-30</span></td><td class="m">PUT</td><td class="path"><code>/api/tenants/{tenantId}/tags/{tagId}</code></td><td>태그 이름을 바꿉니다.</td><td class="who">관리자</td><td><code>{ name }</code></td><td><code>{ id, name }</code></td></tr>
+            <tr><td><span class="id">API-28</span></td><td class="m">GET</td><td class="path"><code>/api/tenants/{tenantId}/tags?target=</code></td><td>그 용도의 태그 목록입니다.</td><td class="who">조직 소속</td><td>없음</td><td><code>[{ id, name, color }]</code></td></tr>
+            <tr><td><span class="id">API-29</span></td><td class="m">POST</td><td class="path"><code>/api/tenants/{tenantId}/tags</code></td><td>태그를 만듭니다. <code>color</code>를 주지 않으면 <code>GRAY</code>로 만듭니다.</td><td class="who">관리자</td><td><code>{ target, name, color }</code></td><td><code>{ id, name, color }</code></td></tr>
+            <tr><td><span class="id">API-30</span></td><td class="m">PUT</td><td class="path"><code>/api/tenants/{tenantId}/tags/{tagId}</code></td><td>태그의 이름과 색을 바꿉니다. <code>color</code>를 주지 않으면 색은 그대로 둡니다.</td><td class="who">관리자</td><td><code>{ name, color }</code></td><td><code>{ id, name, color }</code></td></tr>
             <tr><td><span class="id">API-31</span></td><td class="m">DELETE</td><td class="path"><code>/api/tenants/{tenantId}/tags/{tagId}</code></td><td>태그를 삭제합니다. 붙어 있던 자원과 구성원에서도 떨어집니다.</td><td class="who">관리자</td><td>없음</td><td>없음</td></tr>
           </tbody>
         </table>
