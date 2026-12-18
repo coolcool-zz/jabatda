@@ -21,8 +21,11 @@ class User private constructor(
     email: Email,
     password: PasswordHash,
     mustChangePassword: Boolean,
+    id: UserId = UserId(0),
+    status: UserStatus = UserStatus.ACTIVE,
+    failedLoginCount: Int = 0,
 ) {
-    val id: UserId = UserId(0)
+    val id: UserId = id
 
     /** 전체 관리자 여부. */
     val systemAdmin: Boolean = systemAdmin
@@ -39,11 +42,11 @@ class User private constructor(
     var password: PasswordHash = password
         private set
 
-    var status: UserStatus = UserStatus.ACTIVE
+    var status: UserStatus = status
         private set
 
     /** 연속으로 비밀번호를 틀린 횟수. */
-    var failedLoginCount: Int = 0
+    var failedLoginCount: Int = failedLoginCount
         private set
 
     /** 켜져 있으면 비밀번호를 바꾸기 전에는 다른 기능을 쓸 수 없다. */
@@ -197,5 +200,21 @@ class User private constructor(
                 password = hasher.hash(RawPassword.of(rawPassword, INITIAL_SYSTEM_ADMIN_LOGIN_ID)),
                 mustChangePassword = false,
             )
+
+        /**
+         * 저장되어 있던 값으로 되살린다. 리포지토리 구현만 쓴다.
+         * 새로 만드는 것이 아니므로 권한이나 유일성 같은 생성 규칙은 다시 검사하지 않는다.
+         */
+        fun restore(
+            id: UserId,
+            systemAdmin: Boolean,
+            loginId: LoginId,
+            name: String,
+            email: Email,
+            password: PasswordHash,
+            status: UserStatus,
+            failedLoginCount: Int,
+            mustChangePassword: Boolean,
+        ): User = User(systemAdmin, loginId, name, email, password, mustChangePassword, id, status, failedLoginCount)
     }
 }

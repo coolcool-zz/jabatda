@@ -11,4 +11,7 @@ interface TenantRepository {
     fun save(tenant: Tenant): Tenant
 
     fun delete(tenant: Tenant)
+
+    /** 모든 tenant. ID 순이다. */
+    fun findAll(): List<Tenant>
 }

@@ -1,5 +1,7 @@
 package io.github.coolcool.jabatda.reservation.domain
 
+import io.github.coolcool.jabatda.common.domain.TenantId
+import io.github.coolcool.jabatda.common.domain.MemberId
 import io.github.coolcool.jabatda.common.domain.ReservationId
 import io.github.coolcool.jabatda.common.domain.ResourceId
 import java.time.Instant
@@ -24,4 +26,13 @@ interface ReservationRepository {
     fun save(reservation: Reservation): Reservation
 
     fun delete(reservation: Reservation)
+
+    /** 그 자원의 예약을 모두 지운다. 지난 예약도 지운다. */
+    fun deleteAllByResourceId(resourceId: ResourceId)
+
+    /** 그 구성원이 한 예약을 모두 지운다. 지난 예약도 지운다. */
+    fun deleteAllByMemberId(memberId: MemberId)
+
+    /** 그 tenant의 예약을 모두 지운다. */
+    fun deleteAllByTenantId(tenantId: TenantId)
 }

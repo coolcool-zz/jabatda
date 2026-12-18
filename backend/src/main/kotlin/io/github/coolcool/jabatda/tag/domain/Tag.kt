@@ -12,12 +12,15 @@ import io.github.coolcool.jabatda.common.domain.TenantId
  * 이름과 용도만 알고 어디에 붙어 있는지는 모른다. 붙어 있다는 사실은 붙는 쪽(`Resource`, `Member`)이 `tagIds`로 기억한다.
  * `(tenantId, target, name)` 조합은 유일하다.
  */
-class Tag(
+class Tag private constructor(
+    id: TagId,
     tenantId: TenantId,
     target: TagTarget,
     name: String,
 ) {
-    val id: TagId = TagId(0)
+    constructor(tenantId: TenantId, target: TagTarget, name: String) : this(TagId(0), tenantId, target, name)
+
+    val id: TagId = id
 
     val tenantId: TenantId = tenantId
 
@@ -44,5 +47,12 @@ class Tag(
 
         /** 앞뒤 공백을 뗀 이름을 돌려준다. 비어 있거나 너무 길면 예외를 던진다. */
         fun normalizeName(name: String): String = DisplayName.normalize(name, NAME_MAX_LENGTH, "태그 이름")
+
+        /**
+         * 저장되어 있던 값으로 되살린다. 리포지토리 구현만 쓴다.
+         * 새로 만드는 것이 아니므로 권한이나 유일성 같은 생성 규칙은 다시 검사하지 않는다.
+         */
+        fun restore(id: TagId, tenantId: TenantId, target: TagTarget, name: String): Tag =
+            Tag(id, tenantId, target, name)
     }
 }

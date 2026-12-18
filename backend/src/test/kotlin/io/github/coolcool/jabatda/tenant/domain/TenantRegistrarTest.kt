@@ -15,6 +15,8 @@ class FakeTenantRepository : TenantRepository {
     override fun delete(tenant: Tenant) {
         tenants.remove(tenant.id)
     }
+
+    override fun findAll(): List<Tenant> = tenants.values.sortedBy { it.id.value }
 }
 
 class TenantRegistrarTest {

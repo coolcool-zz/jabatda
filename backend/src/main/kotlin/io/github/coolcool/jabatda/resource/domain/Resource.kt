@@ -30,14 +30,34 @@ enum class ResourceStatus {
  *
  * 이름은 같은 tenant 안에서 겹쳐도 된다.
  */
-class Resource(
+class Resource private constructor(
+    id: ResourceId,
     tenantId: TenantId,
     name: String,
-    description: String = "",
-    displayOrder: Int = 1,
-    rule: ReservationRule = ReservationRule(),
+    description: String,
+    status: ResourceStatus,
+    displayOrder: Int,
+    schedule: ReservationRuleSchedule,
+    tagIds: Set<TagId>,
 ) {
-    val id: ResourceId = ResourceId(0)
+    constructor(
+        tenantId: TenantId,
+        name: String,
+        description: String = "",
+        displayOrder: Int = 1,
+        rule: ReservationRule = ReservationRule(),
+    ) : this(
+        ResourceId(0),
+        tenantId,
+        name,
+        description,
+        ResourceStatus.ACTIVE,
+        displayOrder,
+        ReservationRuleSchedule(rule),
+        emptySet(),
+    )
+
+    val id: ResourceId = id
 
     val tenantId: TenantId = tenantId
 
@@ -48,7 +68,7 @@ class Resource(
     var description: String = normalizeDescription(description)
         private set
 
-    var status: ResourceStatus = ResourceStatus.ACTIVE
+    var status: ResourceStatus = status
         private set
 
     /** 표시 순서. 관리자가 정하며, 예약 현황과 자원 목록이 이 값이 작은 것부터 보여 준다. 1부터 센다. */
@@ -56,7 +76,7 @@ class Resource(
         private set
 
     /** 지금의 예약 설정과, 바꾸기로 해 둔 예약 설정. */
-    var schedule: ReservationRuleSchedule = ReservationRuleSchedule(rule)
+    var schedule: ReservationRuleSchedule = schedule
         private set
 
     /** 지금 적용 중인 예약 설정. [nextRuleFrom]이 지났다면 실제로는 [nextRule]이 적용된다. [ruleOn]으로 읽는다. */
@@ -71,7 +91,7 @@ class Resource(
     val nextRuleFrom: LocalDate?
         get() = schedule.next?.from
 
-    private val attachedTagIds: MutableSet<TagId> = mutableSetOf()
+    private val attachedTagIds: MutableSet<TagId> = tagIds.toMutableSet()
 
     /** 붙어 있는 태그들. */
     val tagIds: Set<TagId>
@@ -144,6 +164,21 @@ class Resource(
     companion object {
         const val NAME_MAX_LENGTH = 50
         const val DESCRIPTION_MAX_LENGTH = 1000
+
+        /**
+         * 저장되어 있던 값으로 되살린다. 리포지토리 구현만 쓴다.
+         * 새로 만드는 것이 아니므로 권한이나 유일성 같은 생성 규칙은 다시 검사하지 않는다.
+         */
+        fun restore(
+            id: ResourceId,
+            tenantId: TenantId,
+            name: String,
+            description: String,
+            status: ResourceStatus,
+            displayOrder: Int,
+            schedule: ReservationRuleSchedule,
+            tagIds: Set<TagId>,
+        ): Resource = Resource(id, tenantId, name, description, status, displayOrder, schedule, tagIds)
 
         private fun requireDisplayOrder(displayOrder: Int): Int {
             if (displayOrder < 1) {

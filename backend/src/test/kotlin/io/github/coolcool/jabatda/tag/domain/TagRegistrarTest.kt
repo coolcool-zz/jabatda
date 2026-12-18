@@ -32,6 +32,15 @@ class FakeTagRepository : TagRepository {
     override fun delete(tag: Tag) {
         tags.removeIf { it.id == tag.id }
     }
+
+    override fun findAllByTenantIdAndTarget(tenantId: TenantId, target: TagTarget): List<Tag> =
+        tags.filter { it.tenantId == tenantId && it.target == target }
+
+    override fun findAllByIds(ids: Collection<TagId>): List<Tag> = tags.filter { it.id in ids }
+
+    override fun deleteAllByTenantId(tenantId: TenantId) {
+        tags.removeIf { it.tenantId == tenantId }
+    }
 }
 
 class TagRegistrarTest {

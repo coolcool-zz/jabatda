@@ -1,7 +1,7 @@
 package io.github.coolcool.jabatda.resource.domain
 
+import io.github.coolcool.jabatda.common.domain.TagId
 import io.github.coolcool.jabatda.common.domain.Actor
-import io.github.coolcool.jabatda.common.domain.InvalidValueException
 import io.github.coolcool.jabatda.common.domain.MemberId
 import io.github.coolcool.jabatda.common.domain.MemberRole
 import io.github.coolcool.jabatda.common.domain.PermissionDeniedException
@@ -35,6 +35,17 @@ class FakeResourceRepository : ResourceRepository {
 
     override fun delete(resource: Resource) {
         resources.removeIf { it.id == resource.id }
+    }
+
+    override fun findByIdForUpdate(id: ResourceId): Resource? = findById(id)
+
+    override fun findAllByTenantId(tenantId: TenantId): List<Resource> =
+        resources.filter { it.tenantId == tenantId }.sortedBy { it.displayOrder }
+
+    override fun findAllByTagId(tagId: TagId): List<Resource> = resources.filter { tagId in it.tagIds }
+
+    override fun deleteAllByTenantId(tenantId: TenantId) {
+        resources.removeIf { it.tenantId == tenantId }
     }
 }
 
@@ -93,9 +104,9 @@ class ResourceRegistrarTest {
         val b = registrar.create(admin, acme, "회의실 B")
         val other = registrar.create(Actor.SystemAdmin(UserId(9)), TenantId("other"), "차량")
 
-        assertFailsWith<InvalidValueException> { registrar.reorder(admin, acme, listOf(b)) }
-        assertFailsWith<InvalidValueException> { registrar.reorder(admin, acme, listOf(b, b)) }
-        assertFailsWith<InvalidValueException> { registrar.reorder(admin, acme, listOf(b, other)) }
+        assertFailsWith<ResourceOrderIncompleteException> { registrar.reorder(admin, acme, listOf(b)) }
+        assertFailsWith<ResourceOrderIncompleteException> { registrar.reorder(admin, acme, listOf(b, b)) }
+        assertFailsWith<ResourceOrderIncompleteException> { registrar.reorder(admin, acme, listOf(b, other)) }
         assertEquals(listOf(1, 2), listOf(a, b).map { it.displayOrder })
     }
 }

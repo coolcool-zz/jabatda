@@ -14,8 +14,9 @@ class RefreshToken private constructor(
     userId: UserId,
     token: String,
     expiresAt: Instant,
+    id: Long = 0,
 ) {
-    val id: Long = 0
+    val id: Long = id
 
     /** 누구의 로그인인가. */
     val userId: UserId = userId
@@ -55,5 +56,12 @@ class RefreshToken private constructor(
             }
             return RefreshToken(userId, hashedToken, now.plus(validity))
         }
+
+        /**
+         * 저장되어 있던 값으로 되살린다. 리포지토리 구현만 쓴다.
+         * 새로 만드는 것이 아니므로 수명 같은 발급 규칙은 다시 검사하지 않는다.
+         */
+        fun restore(id: Long, userId: UserId, hashedToken: String, expiresAt: Instant): RefreshToken =
+            RefreshToken(userId, hashedToken, expiresAt, id)
     }
 }

@@ -14,12 +14,17 @@ import io.github.coolcool.jabatda.common.domain.UserId
  * 사용자 한 명은 `Member`를 하나만 가진다(`userId` 유니크). `Member`만 따로 지우지 않으며,
  * 구성원을 내보내는 것은 계정을 삭제하는 것과 같다.
  */
-class Member(
+class Member private constructor(
+    id: MemberId,
     tenantId: TenantId,
     userId: UserId,
     role: MemberRole,
+    tagIds: Set<TagId>,
 ) {
-    val id: MemberId = MemberId(0)
+    constructor(tenantId: TenantId, userId: UserId, role: MemberRole) :
+        this(MemberId(0), tenantId, userId, role, emptySet())
+
+    val id: MemberId = id
 
     val tenantId: TenantId = tenantId
 
@@ -28,7 +33,7 @@ class Member(
     var role: MemberRole = role
         private set
 
-    private val attachedTagIds: MutableSet<TagId> = mutableSetOf()
+    private val attachedTagIds: MutableSet<TagId> = tagIds.toMutableSet()
 
     /** 붙어 있는 태그들. */
     val tagIds: Set<TagId>
@@ -61,4 +66,13 @@ class Member(
         this === other || (other is Member && id.value != 0L && id == other.id)
 
     override fun hashCode(): Int = Member::class.hashCode()
+
+    companion object {
+        /**
+         * 저장되어 있던 값으로 되살린다. 리포지토리 구현만 쓴다.
+         * 새로 만드는 것이 아니므로 권한이나 유일성 같은 생성 규칙은 다시 검사하지 않는다.
+         */
+        fun restore(id: MemberId, tenantId: TenantId, userId: UserId, role: MemberRole, tagIds: Set<TagId>): Member =
+            Member(id, tenantId, userId, role, tagIds)
+    }
 }

@@ -36,9 +36,13 @@ class AccountAdministration(
     /**
      * 비밀번호를 임시 비밀번호로 초기화하고 그 값을 돌려준다. 값은 관리자에게 한 번만 보여 준다.
      * 전체 관리자는 모든 사용자를, tenant 관리자는 자기 tenant의 구성원을 초기화할 수 있다.
+     * 전체 관리자 계정은 다른 전체 관리자만 초기화할 수 있다. 자기 비밀번호는 비밀번호 변경으로 바꾼다.
      * 그 사용자의 갱신 토큰을 모두 지운다.
      */
     fun resetPassword(by: Actor, target: User): String {
+        if (target.systemAdmin && by.userId == target.id) {
+            throw PermissionDeniedException("전체 관리자는 자기 비밀번호를 초기화할 수 없다.")
+        }
         requireCanAdminister(by, target)
         val temporaryPassword = temporaryPasswordGenerator.generate()
         target.resetPassword(temporaryPassword, passwordHasher)

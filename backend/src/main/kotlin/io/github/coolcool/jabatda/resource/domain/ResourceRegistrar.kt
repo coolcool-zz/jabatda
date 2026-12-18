@@ -1,9 +1,12 @@
 package io.github.coolcool.jabatda.resource.domain
 
 import io.github.coolcool.jabatda.common.domain.Actor
-import io.github.coolcool.jabatda.common.domain.InvalidValueException
+import io.github.coolcool.jabatda.common.domain.DomainException
 import io.github.coolcool.jabatda.common.domain.ReservationRule
 import io.github.coolcool.jabatda.common.domain.TenantId
+
+/** 표시 순서를 정하려고 넘긴 자원들이 그 tenant의 자원 전부가 아니다. 그 사이 자원이 추가되거나 삭제된 경우다. */
+class ResourceOrderIncompleteException : DomainException("표시 순서는 그 tenant의 자원 전부를 한 번씩 넣어 정해야 한다.")
 
 /**
  * 자원을 만들고 표시 순서를 정한다. 표시 순서는 같은 tenant의 다른 자원을 함께 봐야 하므로 도메인 서비스가 맡는다.
@@ -34,7 +37,7 @@ class ResourceRegistrar(
             ordered.map { it.id }.toSet().size == ordered.size &&
             ordered.size.toLong() == resourceRepository.countByTenantId(tenantId)
         if (!isWhole) {
-            throw InvalidValueException("표시 순서는 그 tenant의 자원 전부를 한 번씩 넣어 정해야 한다.")
+            throw ResourceOrderIncompleteException()
         }
         ordered.forEachIndexed { index, resource -> resource.changeDisplayOrder(index + 1) }
     }

@@ -44,6 +44,18 @@ class FakeReservationRepository : ReservationRepository {
     override fun delete(reservation: Reservation) {
         reservations.removeIf { it.id == reservation.id }
     }
+
+    override fun deleteAllByResourceId(resourceId: ResourceId) {
+        reservations.removeIf { it.resourceId == resourceId }
+    }
+
+    override fun deleteAllByMemberId(memberId: MemberId) {
+        reservations.removeIf { it.memberId == memberId }
+    }
+
+    override fun deleteAllByTenantId(tenantId: TenantId) {
+        reservations.removeIf { it.tenantId == tenantId }
+    }
 }
 
 class ReservationRegistrarTest {

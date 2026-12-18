@@ -20,14 +20,23 @@ class ReservationAlreadyStartedException : DomainException("이미 시작한 예
  * 자원이 `ACTIVE`인지, 예약 시간이 자원의 예약 설정에 맞는지, 같은 자원에 시간이 겹치는 예약이 없는지는 다른 애그리거트를 함께 봐야 하므로
  * 도메인 서비스가 판단한다.
  */
-class Reservation(
+class Reservation private constructor(
+    id: ReservationId,
     tenantId: TenantId,
     resourceId: ResourceId,
     memberId: MemberId,
     timeSlot: TimeSlot,
-    memo: String = "",
+    memo: String,
 ) {
-    val id: ReservationId = ReservationId(0)
+    constructor(
+        tenantId: TenantId,
+        resourceId: ResourceId,
+        memberId: MemberId,
+        timeSlot: TimeSlot,
+        memo: String = "",
+    ) : this(ReservationId(0), tenantId, resourceId, memberId, timeSlot, memo)
+
+    val id: ReservationId = id
 
     val tenantId: TenantId = tenantId
 
@@ -56,14 +65,20 @@ class Reservation(
         if (by.canManage(tenantId)) {
             return
         }
-        val isOwner = by is Actor.TenantMember && by.tenantId == tenantId && by.memberId == memberId
-        if (!isOwner) {
+        if (!isOwnedBy(by)) {
             throw PermissionDeniedException("다른 사람의 예약은 취소할 수 없다.")
         }
         if (timeSlot.hasStarted(now)) {
             throw ReservationAlreadyStartedException()
         }
     }
+
+    /** [by]가 [now]에 이 예약을 취소할 수 있는가. [cancel]이 예외 없이 통과하는 조건과 같다. */
+    fun canBeCancelledBy(by: Actor, now: Instant): Boolean =
+        by.canManage(tenantId) || (isOwnedBy(by) && !timeSlot.hasStarted(now))
+
+    private fun isOwnedBy(by: Actor): Boolean =
+        by is Actor.TenantMember && by.tenantId == tenantId && by.memberId == memberId
 
     override fun equals(other: Any?): Boolean =
         this === other || (other is Reservation && id.value != 0L && id == other.id)
@@ -72,6 +87,19 @@ class Reservation(
 
     companion object {
         const val MEMO_MAX_LENGTH = 100
+
+        /**
+         * 저장되어 있던 값으로 되살린다. 리포지토리 구현만 쓴다.
+         * 새로 만드는 것이 아니므로 겹침이나 예약 설정 같은 예약 규칙은 다시 검사하지 않는다.
+         */
+        fun restore(
+            id: ReservationId,
+            tenantId: TenantId,
+            resourceId: ResourceId,
+            memberId: MemberId,
+            timeSlot: TimeSlot,
+            memo: String,
+        ): Reservation = Reservation(id, tenantId, resourceId, memberId, timeSlot, memo)
 
         private fun normalizeMemo(memo: String): String {
             val trimmed = memo.trim()

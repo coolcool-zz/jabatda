@@ -24,6 +24,21 @@ enum class InvitationStatus {
     USED,
 }
 
+/** 지금 이 초대를 쓸 수 있는가. 저장되는 상태([InvitationStatus])에 만료 여부를 더해 본 것이다. */
+enum class InvitationAvailability {
+    /** 수락할 수 있다. */
+    USABLE,
+
+    /** tenant 생성 초대가 이미 쓰였다. */
+    USED,
+
+    /** 만료 시각이 지났다. */
+    EXPIRED,
+
+    /** 폐기되었다. */
+    REVOKED,
+}
+
 /** 초대 링크에 담기는 추측 불가능한 값. */
 @JvmInline
 value class InvitationToken(val value: String) {
@@ -50,8 +65,10 @@ class Invitation private constructor(
     token: InvitationToken,
     expiresAt: Instant?,
     invitedBy: UserId,
+    id: Long = 0,
+    status: InvitationStatus = InvitationStatus.ACTIVE,
 ) {
-    val id: Long = 0
+    val id: Long = id
 
     val kind: InvitationKind = kind
 
@@ -69,10 +86,19 @@ class Invitation private constructor(
      */
     val invitedBy: UserId = invitedBy
 
-    var status: InvitationStatus = InvitationStatus.ACTIVE
+    var status: InvitationStatus = status
         private set
 
     fun isExpired(now: Instant): Boolean = expiresAt != null && !now.isBefore(expiresAt)
+
+    /** [now]에 이 초대를 쓸 수 있는지. 폐기와 사용이 만료보다 먼저다. */
+    fun availability(now: Instant): InvitationAvailability =
+        when (status) {
+            InvitationStatus.REVOKED -> InvitationAvailability.REVOKED
+            InvitationStatus.USED -> InvitationAvailability.USED
+            InvitationStatus.ACTIVE ->
+                if (isExpired(now)) InvitationAvailability.EXPIRED else InvitationAvailability.USABLE
+        }
 
     /** 수락할 수 있는 상태가 아니면 예외를 던진다. 만료되었거나 폐기되었거나 이미 쓰인 초대는 수락할 수 없다. */
     fun requireAcceptable(now: Instant) {
@@ -148,6 +174,20 @@ class Invitation private constructor(
             requireFutureExpiry(expiresAt, now)
             return Invitation(InvitationKind.TENANT_CREATION, null, token, expiresAt, by.userId)
         }
+
+        /**
+         * 저장되어 있던 값으로 되살린다. 리포지토리 구현만 쓴다.
+         * 새로 만드는 것이 아니므로 권한이나 유일성 같은 생성 규칙은 다시 검사하지 않는다.
+         */
+        fun restore(
+            id: Long,
+            kind: InvitationKind,
+            tenantId: TenantId?,
+            token: InvitationToken,
+            expiresAt: Instant?,
+            invitedBy: UserId,
+            status: InvitationStatus,
+        ): Invitation = Invitation(kind, tenantId, token, expiresAt, invitedBy, id, status)
 
         private fun requireFutureExpiry(expiresAt: Instant?, now: Instant) {
             if (expiresAt != null && !expiresAt.isAfter(now)) {

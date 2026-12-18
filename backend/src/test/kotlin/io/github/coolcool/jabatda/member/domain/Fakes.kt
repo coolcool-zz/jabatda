@@ -1,5 +1,6 @@
 package io.github.coolcool.jabatda.member.domain
 
+import io.github.coolcool.jabatda.common.domain.TagId
 import io.github.coolcool.jabatda.common.domain.DomainException
 import io.github.coolcool.jabatda.common.domain.MemberId
 import io.github.coolcool.jabatda.common.domain.MemberRole
@@ -26,6 +27,10 @@ class FakeUserRepository : UserRepository {
     override fun delete(user: User) {
         users.removeIf { it.id == user.id }
     }
+
+    override fun findAllByIds(ids: Collection<UserId>): List<User> = users.filter { it.id in ids }
+
+    override fun findAllSystemAdmins(): List<User> = users.filter { it.systemAdmin }
 }
 
 class FakeMemberRepository : MemberRepository {
@@ -47,6 +52,10 @@ class FakeMemberRepository : MemberRepository {
     override fun delete(member: Member) {
         members.removeIf { it.id == member.id }
     }
+
+    override fun findAllByTenantId(tenantId: TenantId): List<Member> = members.filter { it.tenantId == tenantId }
+
+    override fun findAllByTagId(tagId: TagId): List<Member> = members.filter { tagId in it.tagIds }
 }
 
 class FakeRefreshTokenRepository : RefreshTokenRepository {
