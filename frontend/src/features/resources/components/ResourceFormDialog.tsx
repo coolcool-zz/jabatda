@@ -10,6 +10,7 @@ import { TextField } from '../../../components/TextField'
 import { errorMessage } from '../../../lib/apiClient'
 import type { ReservationRule } from '../../../lib/reservationSlots'
 import type { SubmitState } from '../../../lib/submitState'
+import { TagChip } from '../../../components/TagChip'
 import type { Tag } from '../../../lib/tags'
 import { countLostByRuleChange, createResource, updateResource } from '../api'
 import { MINUTES_PER_DAY, clockMinutes, clockText, ruleText } from '../ruleText'
@@ -219,7 +220,7 @@ export function ResourceFormDialog({
                   checked={tagIds.includes(tag.id)}
                   onChange={() => handleToggleTag(tag.id)}
                 />
-                {tag.name}
+                <TagChip tag={tag} />
               </label>
             ))}
           </fieldset>

@@ -5,9 +5,10 @@ import io.github.coolcool.jabatda.common.domain.TagId
 import io.github.coolcool.jabatda.common.domain.TagTarget
 import io.github.coolcool.jabatda.tag.application.CreateTagCommand
 import io.github.coolcool.jabatda.tag.application.DeleteTagCommand
-import io.github.coolcool.jabatda.tag.application.RenameTagCommand
+import io.github.coolcool.jabatda.tag.application.UpdateTagCommand
 import io.github.coolcool.jabatda.tag.application.TagResult
 import io.github.coolcool.jabatda.tag.application.TagService
+import io.github.coolcool.jabatda.tag.domain.TagColor
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
@@ -25,9 +26,9 @@ import org.springframework.web.bind.annotation.RestController
 
 private const val NAME_MESSAGE = "태그 이름은 1~30자로 적어야 합니다."
 
-data class TagResponse(val id: Long, val name: String) {
+data class TagResponse(val id: Long, val name: String, val color: TagColor) {
     companion object {
-        fun from(result: TagResult) = TagResponse(result.id.value, result.name)
+        fun from(result: TagResult) = TagResponse(result.id.value, result.name, result.color)
     }
 }
 
@@ -36,12 +37,16 @@ data class CreateTagRequest(
     @field:NotBlank(message = NAME_MESSAGE)
     @field:Size(max = 30, message = NAME_MESSAGE)
     val name: String,
+    /** 주지 않으면 `GRAY`로 만든다. */
+    val color: TagColor? = null,
 )
 
-data class RenameTagRequest(
+data class UpdateTagRequest(
     @field:NotBlank(message = NAME_MESSAGE)
     @field:Size(max = 30, message = NAME_MESSAGE)
     val name: String,
+    /** 주지 않으면 색은 그대로 둔다. */
+    val color: TagColor? = null,
 )
 
 @RestController
@@ -55,11 +60,19 @@ class TagController(private val tagService: TagService) {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun create(scope: TenantScope, @Valid @RequestBody request: CreateTagRequest): TagResponse =
-        TagResponse.from(tagService.create(CreateTagCommand(scope.actor, scope.tenantId, request.target, request.name)))
+        TagResponse.from(
+            tagService.create(
+                CreateTagCommand(scope.actor, scope.tenantId, request.target, request.name, request.color),
+            ),
+        )
 
     @PutMapping("/{tagId}")
-    fun rename(scope: TenantScope, @PathVariable tagId: Long, @Valid @RequestBody request: RenameTagRequest): TagResponse =
-        TagResponse.from(tagService.rename(RenameTagCommand(scope.actor, scope.tenantId, TagId(tagId), request.name)))
+    fun update(scope: TenantScope, @PathVariable tagId: Long, @Valid @RequestBody request: UpdateTagRequest): TagResponse =
+        TagResponse.from(
+            tagService.update(
+                UpdateTagCommand(scope.actor, scope.tenantId, TagId(tagId), request.name, request.color),
+            ),
+        )
 
     @DeleteMapping("/{tagId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

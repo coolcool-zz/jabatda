@@ -10,7 +10,11 @@
   font-size: var(--font-size-xs);
 }
 
+/* 고르지 않은 태그는 흰 바탕에 색 점만 두고, 고른 태그는 그 태그의 색으로 채운다. */
 .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px var(--space-3);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -19,13 +23,21 @@
   font-size: var(--font-size-xs);
 }
 
+.tag::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: var(--tag-text);
+  border-radius: 50%;
+}
+
 .tag:hover {
   border-color: var(--color-border-strong);
 }
 
 .tag[aria-pressed='true'] {
-  background: var(--color-selected);
-  border-color: var(--color-border-strong);
-  color: var(--color-text);
+  background: var(--tag-surface);
+  border-color: var(--tag-text);
+  color: var(--tag-text);
   font-weight: var(--font-weight-medium);
 }

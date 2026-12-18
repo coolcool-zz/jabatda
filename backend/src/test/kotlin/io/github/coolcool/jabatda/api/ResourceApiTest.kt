@@ -151,6 +151,30 @@ class ResourceApiTest : ApiTestSupport() {
     }
 
     @Test
+    fun `태그의 색은 고르지 않으면 회색이고, 색을 주지 않고 고치면 그대로다`() {
+        val tenant = newTenant()
+
+        val plain = send("POST", "${tenant.path}/tags", tenant.admin, """{"target":"RESOURCE","name":"3층"}""")
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.color").value("GRAY"))
+            .body()["id"].asLong()
+        send("POST", "${tenant.path}/tags", tenant.admin, """{"target":"RESOURCE","name":"4층","color":"BLUE"}""")
+            .andExpect(jsonPath("$.color").value("BLUE"))
+        send("POST", "${tenant.path}/tags", tenant.admin, """{"target":"RESOURCE","name":"5층","color":"PINK"}""")
+            .andExpectRejected(400, "BAD_REQUEST")
+
+        send("PUT", "${tenant.path}/tags/$plain", tenant.admin, """{"name":"3층","color":"RED"}""")
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.color").value("RED"))
+        send("PUT", "${tenant.path}/tags/$plain", tenant.admin, """{"name":"삼층"}""")
+            .andExpect(jsonPath("$.name").value("삼층"))
+            .andExpect(jsonPath("$.color").value("RED"))
+        send("GET", "${tenant.path}/tags?target=RESOURCE", tenant.admin)
+            .andExpect(jsonPath("$[0].color").value("RED"))
+            .andExpect(jsonPath("$[1].color").value("BLUE"))
+    }
+
+    @Test
     fun `태그 이름은 같은 용도 안에서 겹칠 수 없다`() {
         val tenant = newTenant()
         val tag = newTag(tenant, "RESOURCE", "3층")

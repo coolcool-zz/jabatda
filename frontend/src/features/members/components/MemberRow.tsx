@@ -1,5 +1,6 @@
 import { RowAction } from '../../../components/RowAction'
 import { RowActions } from '../../../components/RowActions'
+import { TagChip } from '../../../components/TagChip'
 import type { Tag } from '../../../lib/tags'
 import type { Member, MemberRole } from '../types'
 import styles from './MembersPage.module.css'
@@ -49,9 +50,7 @@ export function MemberRow({
       <td>
         <div className={styles.tags}>
           {ownTags.map((tag) => (
-            <span key={tag.id} className={styles.tag}>
-              {tag.name}
-            </span>
+            <TagChip key={tag.id} tag={tag} />
           ))}
         </div>
       </td>

@@ -1,0 +1,55 @@
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  float: left;
+  margin-right: var(--space-1);
+  padding: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.option {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+/* 보이지는 않지만 키보드와 화면 낭독기는 쓸 수 있게 둔다. */
+.radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  background: var(--tag-surface);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--tag-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.radio:checked + .swatch {
+  border-color: var(--tag-text);
+}
+
+.radio:focus-visible + .swatch {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

@@ -8,6 +8,7 @@ import io.github.coolcool.jabatda.common.domain.TagTarget
 import io.github.coolcool.jabatda.common.domain.TenantDeleted
 import io.github.coolcool.jabatda.common.domain.TenantId
 import io.github.coolcool.jabatda.tag.domain.Tag
+import io.github.coolcool.jabatda.tag.domain.TagColor
 import io.github.coolcool.jabatda.tag.domain.TagRegistrar
 import io.github.coolcool.jabatda.tag.domain.TagRepository
 import org.springframework.context.ApplicationEventPublisher
@@ -16,11 +17,25 @@ import org.springframework.stereotype.Component
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
-data class TagResult(val id: TagId, val name: String)
+data class TagResult(val id: TagId, val name: String, val color: TagColor)
 
-data class CreateTagCommand(val by: Actor, val tenantId: TenantId, val target: TagTarget, val name: String)
+/** [color]가 `null`이면 기본 색(`GRAY`)으로 만든다. */
+data class CreateTagCommand(
+    val by: Actor,
+    val tenantId: TenantId,
+    val target: TagTarget,
+    val name: String,
+    val color: TagColor?,
+)
 
-data class RenameTagCommand(val by: Actor, val tenantId: TenantId, val tagId: TagId, val name: String)
+/** [color]가 `null`이면 색은 그대로 둔다. */
+data class UpdateTagCommand(
+    val by: Actor,
+    val tenantId: TenantId,
+    val tagId: TagId,
+    val name: String,
+    val color: TagColor?,
+)
 
 data class DeleteTagCommand(val by: Actor, val tenantId: TenantId, val tagId: TagId)
 
@@ -42,12 +57,16 @@ class TagService(
 
     @Transactional
     fun create(command: CreateTagCommand): TagResult =
-        tagRegistrar.create(command.by, command.tenantId, command.target, command.name).toResult()
+        tagRegistrar
+            .create(command.by, command.tenantId, command.target, command.name, command.color ?: TagColor.GRAY)
+            .toResult()
 
+    /** 이름과 색을 바꾼다. */
     @Transactional
-    fun rename(command: RenameTagCommand): TagResult {
+    fun update(command: UpdateTagCommand): TagResult {
         val tag = find(command.tenantId, command.tagId)
         tagRegistrar.rename(command.by, tag, command.name)
+        command.color?.let { tagRegistrar.changeColor(command.by, tag, it) }
         return tagRepository.save(tag).toResult()
     }
 
@@ -63,7 +82,7 @@ class TagService(
     private fun find(tenantId: TenantId, tagId: TagId): Tag =
         tagRepository.findById(tagId)?.takeIf { it.tenantId == tenantId } ?: throw NotFoundException()
 
-    private fun Tag.toResult() = TagResult(id, name)
+    private fun Tag.toResult() = TagResult(id, name, color)
 }
 
 @Component

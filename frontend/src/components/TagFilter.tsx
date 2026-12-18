@@ -17,6 +17,7 @@ export function TagFilter({ tags, selectedTagIds, onToggle }: TagFilterProps) {
           key={tag.id}
           type="button"
           className={styles.tag}
+          data-tag-color={tag.color}
           aria-pressed={selectedTagIds.includes(tag.id)}
           onClick={() => onToggle(tag.id)}
         >

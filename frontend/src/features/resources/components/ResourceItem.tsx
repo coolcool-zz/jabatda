@@ -1,6 +1,7 @@
 import { RowAction } from '../../../components/RowAction'
 import { RowActions } from '../../../components/RowActions'
 import type { ReservationRule } from '../../../lib/reservationSlots'
+import { TagChip } from '../../../components/TagChip'
 import type { Tag } from '../../../lib/tags'
 import { ruleText } from '../ruleText'
 import type { ManagedResource } from '../types'
@@ -102,9 +103,7 @@ export function ResourceItem({
         {ownTags.length > 0 ? (
           <div className={styles.tags}>
             {ownTags.map((tag) => (
-              <span key={tag.id} className={styles.tag}>
-                {tag.name}
-              </span>
+              <TagChip key={tag.id} tag={tag} />
             ))}
           </div>
         ) : null}

@@ -48,6 +48,18 @@
   --color-error-surface: #f9e9e9;
   --color-error-border: #ebcbcc;
 
+  /* 태그 색 (가이드 Tag colors). 바탕과 글자를 짝으로 쓴다. 회색은 Ice와 Slate다. */
+  --color-tag-gray-surface: var(--color-ice);
+  --color-tag-gray-text: var(--color-slate);
+  --color-tag-red-surface: #f2e8e6;
+  --color-tag-red-text: #7b5148;
+  --color-tag-yellow-surface: #f1ece2;
+  --color-tag-yellow-text: #74603d;
+  --color-tag-green-surface: #e3edea;
+  --color-tag-green-text: #3d6257;
+  --color-tag-blue-surface: #e3eaf2;
+  --color-tag-blue-text: #3f5a78;
+
   /* 글자 */
   --font-sans:
     Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR',
@@ -87,4 +99,33 @@
 
   /* 틀 */
   --sidebar-width: 250px;
+}
+
+/*
+ * 태그 색을 쓰는 요소는 data-tag-color에 색 이름을 적고 --tag-surface, --tag-text를 쓴다.
+ * 색 이름은 서버가 주는 값 그대로다.
+ */
+[data-tag-color] {
+  --tag-surface: var(--color-tag-gray-surface);
+  --tag-text: var(--color-tag-gray-text);
+}
+
+[data-tag-color='RED'] {
+  --tag-surface: var(--color-tag-red-surface);
+  --tag-text: var(--color-tag-red-text);
+}
+
+[data-tag-color='YELLOW'] {
+  --tag-surface: var(--color-tag-yellow-surface);
+  --tag-text: var(--color-tag-yellow-text);
+}
+
+[data-tag-color='GREEN'] {
+  --tag-surface: var(--color-tag-green-surface);
+  --tag-text: var(--color-tag-green-text);
+}
+
+[data-tag-color='BLUE'] {
+  --tag-surface: var(--color-tag-blue-surface);
+  --tag-text: var(--color-tag-blue-text);
 }

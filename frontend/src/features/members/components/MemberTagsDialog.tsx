@@ -6,6 +6,7 @@ import { ErrorAlert } from '../../../components/ErrorAlert'
 import formStyles from '../../../components/Form.module.css'
 import { errorMessage } from '../../../lib/apiClient'
 import type { SubmitState } from '../../../lib/submitState'
+import { TagChip } from '../../../components/TagChip'
 import type { Tag } from '../../../lib/tags'
 import { setMemberTags } from '../api'
 import type { Member } from '../types'
@@ -63,7 +64,7 @@ export function MemberTagsDialog({
                   checked={tagIds.includes(tag.id)}
                   onChange={() => handleToggle(tag.id)}
                 />
-                {tag.name}
+                <TagChip tag={tag} />
               </label>
             ))}
           </fieldset>
