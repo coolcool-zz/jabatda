@@ -76,7 +76,6 @@ export function MyReservationsPage() {
             const openedEntry = entries.find((entry) => entry.id === openedId)
             return (
               <div className={styles.calendar}>
-                {hasEntryInMonth ? null : <EmptyMessage>이 달에는 내 예약이 없습니다.</EmptyMessage>}
                 <CalendarGrid
                   days={monthGridDays(month)}
                   month={month}
@@ -98,6 +97,8 @@ export function MyReservationsPage() {
                   overflowUnit="건"
                   onOpenItem={setOpenedId}
                 />
+                {/* 달력 아래에 둔다. 위에 두면 예약이 없는 달로 넘길 때마다 달력이 아래로 밀린다. */}
+                {hasEntryInMonth ? null : <EmptyMessage>이 달에는 내 예약이 없습니다.</EmptyMessage>}
                 {opened && openedEntry ? (
                   <ReservationDetailDialog
                     resourceName={opened.resourceName}
