@@ -92,5 +92,6 @@ io.github.coolcool.jabatda
 - 영속성 엔티티의 `open`과 기본 생성자는 Gradle 플러그인(`plugin.jpa`, `allOpen`)이 처리하므로 직접 붙이지 않는다.
 - `!!`를 쓰지 않는다. `null`이 될 수 있는 값은 타입으로 표현하고 명시적으로 처리한다.
 - 의존성은 생성자 주입으로 받는다.
+- 비밀값(토큰 서명 값, 비밀번호, DB 접속 정보)을 `application*.yml`이나 코드, 테스트에 직접 적지 않는다. 설정은 `${환경변수}`로 받는다. `application.yml`의 로컬용 기본값은 `${환경변수:ChangeMe-...}` 형태의 샘플값만 두고, `application-prod.yml`에는 기본값을 두지 않는다. 테스트는 값을 직접 적지 않고 설정에서 읽어 쓴다. 자세한 기준은 루트 `CLAUDE.md`의 "민감 정보" 절을 따른다.
 - `spring.jpa.open-in-view`는 꺼져 있다. 지연 로딩이 필요한 데이터는 트랜잭션 안에서 조회를 끝낸다.
 - 조회 전용 유스케이스에는 `@Transactional(readOnly = true)`를 쓴다.

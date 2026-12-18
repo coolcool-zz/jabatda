@@ -18,6 +18,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
+    // 인증. 비밀번호 해시(BCrypt)와 요청마다 접근 토큰을 확인하는 필터를 쓴다.
+    implementation("org.springframework.boot:spring-boot-starter-security")
+    // 접근 토큰(JWT)의 발급과 검증.
+    implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
     // DB 스키마 마이그레이션. 기동 때 src/main/resources/db/migration 의 SQL을 순서대로 실행한다.
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     // Flyway가 PostgreSQL을 다루려면 DB별 모듈이 따로 필요하다. (H2는 flyway-core에 들어 있다)

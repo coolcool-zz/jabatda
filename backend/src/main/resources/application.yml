@@ -18,6 +18,21 @@ spring:
 server:
   port: 8080
 
+jabatda:
+  auth:
+    # 아래 두 값의 기본값(ChangeMe-...)은 실제 비밀값이 아니라 자리만 채우는 샘플이다. 로컬 개발과 테스트가 설정 없이 돌도록 둔 것이다.
+    # 자기 값으로 바꾸려면 이 파일을 고치지 말고 환경변수 JABATDA_JWT_SECRET, JABATDA_ADMIN_PASSWORD 를 정한다.
+    # 운영(prod 프로필)에는 기본값이 없어서, 환경변수를 정하지 않으면 기동에 실패한다.
+    # 접근 토큰에 서명하는 비밀값. 32바이트 이상이어야 한다.
+    jwt-secret: ${JABATDA_JWT_SECRET:ChangeMe-sample-jwt-secret-at-least-32-bytes}
+    # 서버가 뜰 때 만드는 최초 전체 관리자(jabatda_admin)의 비밀번호. 8~64자이고 영문, 숫자, 특수문자를 모두 포함해야 한다.
+    initial-admin-password: ${JABATDA_ADMIN_PASSWORD:ChangeMe-1234}
+    # 접근 토큰과 갱신 토큰의 수명.
+    access-token-validity: 30m
+    refresh-token-validity: 14d
+    # 갱신 토큰 쿠키를 HTTPS에서만 보낼지. 로컬은 HTTP라서 끈다.
+    cookie-secure: false
+
 logging:
   level:
     org.hibernate.SQL: debug

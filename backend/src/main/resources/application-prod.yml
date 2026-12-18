@@ -1,5 +1,5 @@
 # 운영 프로필. SPRING_PROFILES_ACTIVE=prod 로 켠다.
-# DB 접속 정보는 환경변수로만 받는다. 값이 없으면 기동에 실패한다.
+# DB 접속 정보와 비밀값은 환경변수로만 받는다. 값이 없으면 기동에 실패한다.
 spring:
   datasource:
     url: ${JABATDA_DB_URL}
@@ -9,6 +9,14 @@ spring:
     properties:
       hibernate:
         format_sql: false
+
+# 인증에 쓰는 비밀값도 환경변수로만 받는다. 값이 없으면 기동에 실패한다.
+jabatda:
+  auth:
+    jwt-secret: ${JABATDA_JWT_SECRET}
+    initial-admin-password: ${JABATDA_ADMIN_PASSWORD}
+    # HTTPS 없이 띄워 볼 때만 false로 둔다.
+    cookie-secure: ${JABATDA_COOKIE_SECURE:true}
 
 logging:
   level:
