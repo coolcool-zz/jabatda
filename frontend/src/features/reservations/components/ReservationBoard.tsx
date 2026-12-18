@@ -221,7 +221,16 @@ export function ReservationBoard({ tenant, canReserve }: ReservationBoardProps) 
           {notice}
         </p>
       ) : null}
-      <Panel>{renderContent()}</Panel>
+      <Panel>
+        {/* 다른 기간의 예약을 불러오는 동안에는 표를 그대로 두고 누르지 못하게만 한다. */}
+        <div
+          className={board.isRefreshing ? `${styles.content} ${styles.refreshing}` : styles.content}
+          inert={board.isRefreshing}
+          aria-busy={board.isRefreshing}
+        >
+          {renderContent()}
+        </div>
+      </Panel>
       {renderDialog()}
     </div>
   )

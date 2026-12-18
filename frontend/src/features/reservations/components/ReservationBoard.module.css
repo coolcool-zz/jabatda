@@ -24,6 +24,16 @@
   font-size: var(--font-size-sm);
 }
 
+.content {
+  transition: opacity 0.15s;
+}
+
+/* 응답이 금방 오면 흐려지지 않도록 조금 기다렸다가 흐리게 한다. 바로 흐리게 하면 그것이 깜빡임으로 보인다. */
+.refreshing {
+  opacity: 0.55;
+  transition-delay: 0.2s;
+}
+
 .message {
   margin: 0;
   padding: var(--space-6) 0;
