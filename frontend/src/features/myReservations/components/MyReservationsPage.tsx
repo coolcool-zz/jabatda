@@ -68,7 +68,6 @@ export function MyReservationsPage() {
               start: isoToWallClock(reservation.start, tenant.timezone),
               end: isoToWallClock(reservation.end, tenant.timezone),
               title: reservation.resourceName,
-              subtitle: '',
               memo: reservation.memo,
             }))
             const monthRange = { start: firstOfMonth(month), end: firstOfMonth(month, 1) }

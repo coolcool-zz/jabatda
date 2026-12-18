@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { TimeRange } from '../../../lib/reservationSlots'
 import { formatRange, formatTime } from '../../../lib/zonedTime'
 import type { BoardReservation, Resource } from '../types'
@@ -31,6 +32,9 @@ type ResourceRowProps = {
   onOpenReservation: (reservationId: number) => void
 }
 
+/** 마우스를 올리거나 초점을 둔 예약과, 그 내용을 띄울 화면 위의 자리. */
+type OpenTip = { reservationId: number; left: number; top: number }
+
 /** 일 보기의 자원 한 줄. */
 export function ResourceRow({
   resource,
@@ -46,6 +50,14 @@ export function ResourceRow({
   onOpenReservation,
 }: ResourceRowProps) {
   const span = axis.end - axis.start
+  const [tip, setTip] = useState<OpenTip | null>(null)
+  const tipReservation = reservations.find((reservation) => reservation.id === tip?.reservationId)
+
+  function showTip(reservationId: number, bar: HTMLElement) {
+    const rect = bar.getBoundingClientRect()
+    // 막대 바로 아래에 띄운다. 가로로 넘기는 영역에 잘리지 않도록 화면 기준 좌표를 쓴다.
+    setTip({ reservationId, left: Math.max(rect.left, 0), top: rect.bottom + 4 })
+  }
 
   function placement(range: TimeRange) {
     const start = Math.max(range.start, axis.start)
@@ -103,13 +115,27 @@ export function ResourceRow({
             type="button"
             className={styles.reservation}
             style={placement(reservation)}
-            title={`${formatRange(reservation.start, reservation.end)} · ${reservation.memberName}`}
-            aria-label={`${resource.name} ${formatRange(reservation.start, reservation.end)} ${reservation.memberName} 예약 보기`}
+            aria-label={`${resource.name} ${formatRange(reservation.start, reservation.end)} 예약${reservation.memo ? `, 메모: ${reservation.memo}` : ''}`}
+            onPointerEnter={(event) => showTip(reservation.id, event.currentTarget)}
+            onPointerLeave={() => setTip(null)}
+            onFocus={(event) => showTip(reservation.id, event.currentTarget)}
+            onBlur={() => setTip(null)}
             onClick={() => onOpenReservation(reservation.id)}
-          >
-            {reservation.memberName}
-          </button>
+          />
         ))}
+        {tip && tipReservation ? (
+          <div className={styles.tip} style={{ left: tip.left, top: tip.top }} aria-hidden="true">
+            {resource.name}
+            <br />
+            {formatRange(tipReservation.start, tipReservation.end)}
+            {tipReservation.memo ? (
+              <>
+                <br />
+                {tipReservation.memo}
+              </>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   )

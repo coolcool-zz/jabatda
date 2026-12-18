@@ -12,8 +12,6 @@ type ReservationDetailDialogProps = {
   resourceName: string
   /** 예약 시간. 조직 시간대의 벽시계 시각이다. */
   range: TimeRange
-  /** 예약한 사람. 자기 예약만 모아 보는 화면처럼 적을 필요가 없으면 주지 않는다. */
-  memberName?: string
   memo: string
   /** 지금 보는 사람이 이 예약을 취소할 수 있는가. 서버가 판단한 값이다. */
   canCancel: boolean
@@ -26,7 +24,6 @@ type ReservationDetailDialogProps = {
 export function ReservationDetailDialog({
   resourceName,
   range,
-  memberName,
   memo,
   canCancel,
   onCancel,
@@ -52,12 +49,6 @@ export function ReservationDetailDialog({
           <dd>{resourceName}</dd>
           <dt>예약 시간</dt>
           <dd>{formatRange(range.start, range.end)}</dd>
-          {memberName === undefined ? null : (
-            <>
-              <dt>예약한 사람</dt>
-              <dd>{memberName}</dd>
-            </>
-          )}
           <dt>메모</dt>
           <dd>{memo || '없음'}</dd>
         </dl>

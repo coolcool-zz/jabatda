@@ -18,6 +18,7 @@ export type Reservation = {
   id: number
   resourceId: number
   memberId: number
+  /** 예약한 사람의 이름. 서버가 주지만 화면에는 보여 주지 않는다. */
   memberName: string
   start: string
   end: string

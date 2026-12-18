@@ -62,12 +62,6 @@ export function CalendarDay({
             {entry.title}
             <br />
             {formatRange(entry.start, entry.end)}
-            {entry.subtitle ? (
-              <>
-                <br />
-                {entry.subtitle}
-              </>
-            ) : null}
             {entry.memo ? (
               <>
                 <br />

@@ -139,7 +139,6 @@ export function ReservationBoard({ tenant, canReserve }: ReservationBoardProps) 
           title:
             visibleResources.find((resource) => resource.id === reservation.resourceId)?.name ??
             '',
-          subtitle: reservation.memberName,
           memo: reservation.memo,
         }))}
         limit={view === 'month' ? MONTH_VIEW_LIMIT : null}
@@ -181,7 +180,6 @@ export function ReservationBoard({ tenant, canReserve }: ReservationBoardProps) 
       <ReservationDetailDialog
         resourceName={resource.name}
         range={reservation}
-        memberName={reservation.memberName}
         memo={reservation.memo}
         canCancel={reservation.canCancel}
         onCancel={async () => {

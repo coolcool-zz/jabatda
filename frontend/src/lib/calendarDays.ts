@@ -7,8 +7,6 @@ export type CalendarEntry = TimeRange & {
   id: number
   /** 칸 안에 시각과 함께 적는 짧은 이름. */
   title: string
-  /** 상세 정보에 덧붙일 한 줄. 예: 예약한 사람. 없으면 빈 문자열. */
-  subtitle: string
   memo: string
 }
 

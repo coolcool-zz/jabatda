@@ -85,20 +85,32 @@ button.slot:hover {
   top: 0;
   bottom: 0;
   z-index: 1;
-  overflow: hidden;
-  padding: 0 var(--space-2);
+  padding: 0;
   background: var(--color-primary-hover);
   border: 1px solid var(--color-surface);
   border-radius: var(--radius-sm);
-  color: var(--color-on-primary);
-  font-size: var(--font-size-xs);
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.reservation:hover {
+.reservation:hover,
+.reservation:focus-visible {
   background: var(--color-primary);
+}
+
+/* 예약 위에 마우스를 올리거나 초점을 두면 뜨는 예약 내용. 달력 칸의 상세 정보와 같은 모양이다. */
+.tip {
+  position: fixed;
+  z-index: 5;
+  width: max-content;
+  max-width: 260px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-inverse);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-panel);
+  color: var(--color-text-inverse);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 
 .hint {
