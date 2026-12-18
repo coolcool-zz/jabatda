@@ -7,7 +7,9 @@ spring:
     password:
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      # Hibernate는 스키마를 바꾸지 않는다. 테이블과 인덱스는 Flyway 마이그레이션(db/migration)으로만 만든다.
+      # 기동 때 영속성 엔티티와 테이블이 맞는지 확인만 하고, 다르면 기동에 실패한다.
+      ddl-auto: validate
     open-in-view: false
     properties:
       hibernate:

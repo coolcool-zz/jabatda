@@ -18,6 +18,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
+    // DB 스키마 마이그레이션. 기동 때 src/main/resources/db/migration 의 SQL을 순서대로 실행한다.
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    // Flyway가 PostgreSQL을 다루려면 DB별 모듈이 따로 필요하다. (H2는 flyway-core에 들어 있다)
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
     implementation("tools.jackson.module:jackson-module-kotlin")
 
     // 로컬 개발과 테스트용 인메모리 DB.

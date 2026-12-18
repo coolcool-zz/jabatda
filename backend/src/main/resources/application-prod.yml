@@ -6,10 +6,6 @@ spring:
     username: ${JABATDA_DB_USERNAME}
     password: ${JABATDA_DB_PASSWORD}
   jpa:
-    hibernate:
-      # Hibernate는 스키마를 바꾸지 않는다. 영속성 엔티티와 테이블이 맞는지 기동 때 확인만 하고, 다르면 기동에 실패한다.
-      # 테이블과 인덱스는 마이그레이션으로 만든다.
-      ddl-auto: validate
     properties:
       hibernate:
         format_sql: false
