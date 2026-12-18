@@ -1,0 +1,108 @@
+.scroll {
+  overflow-x: auto;
+}
+
+.grid {
+  /* 줄이 가로축 전체만큼 넓어야 자원 이름이 옆으로 넘길 때 왼쪽에 붙어 있는다. */
+  width: max-content;
+  min-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  user-select: none;
+}
+
+.row {
+  display: flex;
+  align-items: stretch;
+}
+
+.name {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: 0 0 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-right: var(--space-3);
+  background: var(--color-surface);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.unit {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+}
+
+.track {
+  position: relative;
+  flex: 1 0 auto;
+  height: 42px;
+  background: var(--color-surface-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.hours {
+  position: relative;
+  flex: 1 0 auto;
+  height: 20px;
+}
+
+.hour {
+  position: absolute;
+  top: 0;
+  padding-left: 3px;
+  border-left: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  line-height: 20px;
+}
+
+.slot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+button.slot:hover {
+  border-color: var(--color-border-strong);
+}
+
+.slot.selected {
+  background: var(--color-selected);
+  border-color: var(--color-border-strong);
+}
+
+.reservation {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  background: var(--color-primary-hover);
+  border: 1px solid var(--color-surface);
+  border-radius: var(--radius-sm);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-xs);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reservation:hover {
+  background: var(--color-primary);
+}
+
+.hint {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
