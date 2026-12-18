@@ -35,6 +35,9 @@ services:
       JABATDA_DB_URL: jdbc:postgresql://db:5432/jabatda
       JABATDA_DB_USERNAME: jabatda
       JABATDA_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JABATDA_JWT_SECRET: ${JWT_SECRET:?.env 파일에 JWT_SECRET 을 정해야 한다}
+      JABATDA_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?.env 파일에 ADMIN_PASSWORD 를 정해야 한다}
+      JABATDA_COOKIE_SECURE: ${COOKIE_SECURE:-true}
       TZ: ${TZ:-Asia/Seoul}
 
   web:
