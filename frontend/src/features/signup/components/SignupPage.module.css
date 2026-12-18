@@ -1,0 +1,25 @@
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.message p {
+  margin: 0;
+}
+
+.link {
+  padding: 9px var(--space-4);
+  background: var(--color-primary);
+  border-radius: var(--radius-md);
+  color: var(--color-on-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.link:hover {
+  background: var(--color-primary-hover);
+}
