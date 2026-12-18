@@ -1,5 +1,6 @@
-import { StyleGuidePage } from './features/styleGuide/components/StyleGuidePage'
+import { RouterProvider } from '@tanstack/react-router'
+import { router } from './router'
 
 export function App() {
-  return <StyleGuidePage />
+  return <RouterProvider router={router} />
 }
