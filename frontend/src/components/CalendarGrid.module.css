@@ -1,0 +1,125 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.weekday {
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+
+.weekday:first-child {
+  border-top-left-radius: var(--radius-md);
+}
+
+.weekday:nth-child(7) {
+  border-top-right-radius: var(--radius-md);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: 104px;
+  padding: var(--space-1);
+  background: var(--color-surface);
+}
+
+.week .day {
+  min-height: 320px;
+}
+
+.dimmed {
+  background: var(--color-bg);
+}
+
+.date {
+  align-self: flex-start;
+  min-width: 26px;
+  padding: 2px 6px;
+  background: transparent;
+  border: 0;
+  text-align: center;
+  border-radius: 999px;
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+}
+
+.dateButton:hover {
+  background: var(--color-surface-subtle);
+}
+
+.dimmed .date {
+  color: var(--color-text-muted);
+}
+
+.today .date {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--font-weight-medium);
+}
+
+.chip {
+  position: relative;
+  padding: 2px 6px;
+  background: var(--color-surface-subtle);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  text-align: left;
+}
+
+.chipText {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip:hover,
+.chip:focus-visible {
+  background: var(--color-selected);
+}
+
+.detail {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 5;
+  width: max-content;
+  max-width: 260px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-inverse);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-panel);
+  color: var(--color-text-inverse);
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.day:nth-child(7n + 5) .detail,
+.day:nth-child(7n + 6) .detail,
+.day:nth-child(7n) .detail {
+  right: 0;
+  left: auto;
+}
+
+.chip:hover .detail,
+.chip:focus-visible .detail {
+  display: block;
+}
+
+.more {
+  padding: 0 6px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}

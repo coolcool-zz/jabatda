@@ -29,3 +29,24 @@
 .secondary:hover:not(:disabled) {
   border-color: var(--color-border-strong);
 }
+
+/* 되돌릴 수 없는 동작. 색은 브랜드 가이드의 오류 색을 쓴다. */
+.danger {
+  background: var(--color-error-strong);
+  color: var(--color-on-primary);
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--color-error);
+}
+
+.dangerOutline {
+  background: var(--color-surface);
+  border-color: var(--color-error-border);
+  color: var(--color-error-strong);
+}
+
+.dangerOutline:hover:not(:disabled) {
+  background: var(--color-error-surface);
+  border-color: var(--color-error);
+}

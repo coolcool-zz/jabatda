@@ -14,7 +14,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.footer {
   margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
 }
 
 .main {
@@ -27,8 +33,20 @@
     position: sticky;
     top: 0;
     align-self: start;
+    display: flex;
+    flex-direction: column;
     height: 100svh;
     overflow-y: auto;
+  }
+
+  /* 로그인한 사람은 메뉴 길이와 상관없이 사이드바 맨 아래에 붙인다. */
+  .footer {
+    margin-top: auto;
+  }
+
+  /* 메뉴가 길어 맨 아래까지 닿을 때에도 메뉴와 붙지 않게 한다. */
+  .navigation {
+    margin-bottom: var(--space-6);
   }
 }
 
