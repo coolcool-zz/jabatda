@@ -9,7 +9,7 @@ import { ReservationDetailDialog } from '../../../components/ReservationDetailDi
 import { useAsyncData } from '../../../hooks/useAsyncData'
 import { firstOfMonth, monthGridDays } from '../../../lib/calendarDays'
 import { overlaps } from '../../../lib/reservationSlots'
-import { isoToWallClock, todayIn } from '../../../lib/zonedTime'
+import { DAY_MS, formatRange, formatTime, isoToWallClock, todayIn } from '../../../lib/zonedTime'
 import { cancelMyReservation, fetchMyReservations } from '../api'
 import { MonthToolbar } from './MonthToolbar'
 import styles from './MyReservationsPage.module.css'
@@ -81,9 +81,22 @@ export function MyReservationsPage() {
                   days={monthGridDays(month)}
                   month={month}
                   today={today}
-                  entries={entries}
+                  itemsOn={(day) =>
+                    entries
+                      .filter((entry) => overlaps(entry, { start: day, end: day + DAY_MS }))
+                      .map((entry) => ({
+                        id: entry.id,
+                        label: `${entry.start < day ? '이어짐' : formatTime(entry.start)} ${entry.title}`,
+                        detail: [
+                          entry.title,
+                          formatRange(entry.start, entry.end),
+                          ...(entry.memo ? [entry.memo] : []),
+                        ],
+                      }))
+                  }
                   limit={null}
-                  onOpenEntry={setOpenedId}
+                  overflowUnit="건"
+                  onOpenItem={setOpenedId}
                 />
                 {opened && openedEntry ? (
                   <ReservationDetailDialog

@@ -1,7 +1,5 @@
-import type { CalendarEntry } from '../lib/calendarDays'
+import type { CalendarItem } from '../lib/calendarDays'
 import { isSameMonth } from '../lib/calendarDays'
-import { overlaps } from '../lib/reservationSlots'
-import { DAY_MS } from '../lib/zonedTime'
 import { CalendarDay } from './CalendarDay'
 import styles from './CalendarGrid.module.css'
 
@@ -13,27 +11,34 @@ type CalendarGridProps = {
   /** 월 달력이라면 그 달에 속한 아무 날. 주 달력이라면 `null`. */
   month: number | null
   today: number
-  /** 달력에 올릴 일정. 시작 시각 순이다. */
-  entries: CalendarEntry[]
-  /** 한 칸에 보여 줄 일정 수의 상한. 넘으면 나머지는 건수로만 적는다. `null`이면 모두 보여 준다. */
+  /** 그날(0시) 칸에 올릴 항목을 보여 줄 순서대로 돌려준다. */
+  itemsOn: (day: number) => CalendarItem[]
+  /** 한 칸에 보여 줄 항목 수의 상한. 넘으면 나머지는 개수로만 적는다. `null`이면 모두 보여 준다. */
   limit: number | null
+  /** 넘친 항목을 셀 때 붙이는 말. 예: "건", "개" */
+  overflowUnit: string
+  /** 올릴 항목이 없는 날에 적을 말. 주지 않으면 비워 둔다. */
+  emptyLabel?: string
   /** 날짜를 눌렀을 때 할 일. 주지 않으면 날짜는 누를 수 없다. */
   onOpenDay?: (day: number) => void
-  onOpenEntry: (entryId: number) => void
+  /** 항목을 눌렀을 때 할 일. 주지 않으면 항목은 누를 수 없다. */
+  onOpenItem?: (itemId: number) => void
 }
 
-/** 주 달력과 월 달력. 날짜마다 그날의 일정을 쌓아서 보여 준다. */
+/** 주 달력과 월 달력. 날짜마다 그날의 항목을 쌓아서 보여 준다. */
 export function CalendarGrid({
   days,
   month,
   today,
-  entries,
+  itemsOn,
   limit,
+  overflowUnit,
+  emptyLabel,
   onOpenDay,
-  onOpenEntry,
+  onOpenItem,
 }: CalendarGridProps) {
   return (
-    <div className={month === null ? `${styles.grid} ${styles.week}` : styles.grid}>
+    <div className={styles.grid}>
       {WEEKDAYS.map((weekday) => (
         <div key={weekday} className={styles.weekday}>
           {weekday}
@@ -45,10 +50,12 @@ export function CalendarGrid({
           day={day}
           isDimmed={month !== null && !isSameMonth(day, month)}
           isToday={day === today}
-          entries={entries.filter((entry) => overlaps(entry, { start: day, end: day + DAY_MS }))}
+          items={itemsOn(day)}
           limit={limit}
+          overflowUnit={overflowUnit}
+          emptyLabel={emptyLabel}
           onOpenDay={onOpenDay}
-          onOpenEntry={onOpenEntry}
+          onOpenItem={onOpenItem}
         />
       ))}
     </div>

@@ -9,6 +9,7 @@ import { errorMessage } from '../../../lib/apiClient'
 import type { TimeRange } from '../../../lib/reservationSlots'
 import type { Tenant } from '../../../lib/session'
 import { DAY_MS, todayIn } from '../../../lib/zonedTime'
+import { hasFreeSlotOn } from '../availability'
 import { daysInView, shiftAnchor } from '../boardRange'
 import { cancelReservation } from '../api'
 import { useReservationBoard } from '../hooks/useReservationBoard'
@@ -18,7 +19,7 @@ import { DayView } from './DayView'
 import { ReserveDialog } from './ReserveDialog'
 import styles from './ReservationBoard.module.css'
 
-/** 월 보기의 한 칸에 보여 줄 예약 수. 넘는 예약은 그날의 일 보기에서 본다. */
+/** 월 보기의 한 칸에 보여 줄 자원 수. 넘는 자원은 개수로만 적고, 그날의 일 보기에서 본다. */
 const MONTH_VIEW_LIMIT = 3
 
 type OpenDialog =
@@ -32,7 +33,10 @@ type ReservationBoardProps = {
   canReserve: boolean
 }
 
-/** 예약 현황. 일·주·월 단위로 자원의 예약을 보여 주고, 일 보기에서 예약하고 취소한다. */
+/**
+ * 예약 현황. 일 보기는 자원마다 그날의 예약을 보여 주고 여기서 예약하고 취소한다.
+ * 주·월 보기는 예약을 보여 주지 않고, 날짜마다 그날 예약할 수 있는 자원을 보여 준다.
+ */
 export function ReservationBoard({ tenant, canReserve }: ReservationBoardProps) {
   const [today, setToday] = useState(() => todayIn(tenant.timezone, Date.now()))
   const [view, setView] = useState<BoardView>('day')
@@ -132,18 +136,15 @@ export function ReservationBoard({ tenant, canReserve }: ReservationBoardProps) 
         days={days}
         month={view === 'month' ? anchor : null}
         today={today}
-        entries={visibleReservations.map((reservation) => ({
-          id: reservation.id,
-          start: reservation.start,
-          end: reservation.end,
-          title:
-            visibleResources.find((resource) => resource.id === reservation.resourceId)?.name ??
-            '',
-          memo: reservation.memo,
-        }))}
+        itemsOn={(day) =>
+          visibleResources
+            .filter((resource) => hasFreeSlotOn(resource, visibleReservations, day))
+            .map((resource) => ({ id: resource.id, label: resource.name, detail: [] }))
+        }
         limit={view === 'month' ? MONTH_VIEW_LIMIT : null}
+        overflowUnit="개"
+        emptyLabel="예약 가능한 자원 없음"
         onOpenDay={handleOpenDay}
-        onOpenEntry={(reservationId) => setDialog({ kind: 'detail', reservationId })}
       />
     )
   }
