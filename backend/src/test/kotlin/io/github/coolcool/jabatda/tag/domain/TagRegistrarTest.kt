@@ -61,6 +61,17 @@ class TagRegistrarTest {
     }
 
     @Test
+    fun `색을 고르지 않으면 회색이고, 고른 색은 나중에 바꿀 수 있다`() {
+        val plain = registrar.create(admin, acme, TagTarget.RESOURCE, "3층")
+        val colored = registrar.create(admin, acme, TagTarget.RESOURCE, "4층", TagColor.BLUE)
+
+        registrar.changeColor(admin, colored, TagColor.RED)
+
+        assertEquals(TagColor.GRAY, plain.color)
+        assertEquals(TagColor.RED, colored.color)
+    }
+
+    @Test
     fun `같은 tenant에 용도와 이름이 같은 태그는 만들 수 없다`() {
         registrar.create(admin, acme, TagTarget.RESOURCE, "A팀")
 
@@ -79,11 +90,13 @@ class TagRegistrarTest {
     }
 
     @Test
-    fun `tenant를 관리할 수 없으면 태그를 만들거나 이름을 바꿀 수 없다`() {
+    fun `tenant를 관리할 수 없으면 태그를 만들거나 이름과 색을 바꿀 수 없다`() {
         val tag = registrar.create(admin, acme, TagTarget.RESOURCE, "A팀")
 
         assertFailsWith<PermissionDeniedException> { registrar.create(member, acme, TagTarget.RESOURCE, "B팀") }
         assertFailsWith<PermissionDeniedException> { registrar.rename(member, tag, "B팀") }
+        assertFailsWith<PermissionDeniedException> { registrar.changeColor(member, tag, TagColor.RED) }
+        assertEquals(TagColor.GRAY, tag.color)
         assertEquals("A팀", tag.name)
     }
 

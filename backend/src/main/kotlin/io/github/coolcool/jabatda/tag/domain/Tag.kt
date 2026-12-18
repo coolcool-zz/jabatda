@@ -9,7 +9,7 @@ import io.github.coolcool.jabatda.common.domain.TenantId
 /**
  * 태그. 자원이나 구성원에 붙이는 이름표이며 필터링에 쓴다.
  *
- * 이름과 용도만 알고 어디에 붙어 있는지는 모른다. 붙어 있다는 사실은 붙는 쪽(`Resource`, `Member`)이 `tagIds`로 기억한다.
+ * 이름과 용도와 색만 알고 어디에 붙어 있는지는 모른다. 붙어 있다는 사실은 붙는 쪽(`Resource`, `Member`)이 `tagIds`로 기억한다.
  * `(tenantId, target, name)` 조합은 유일하다.
  */
 class Tag private constructor(
@@ -17,8 +17,10 @@ class Tag private constructor(
     tenantId: TenantId,
     target: TagTarget,
     name: String,
+    color: TagColor,
 ) {
-    constructor(tenantId: TenantId, target: TagTarget, name: String) : this(TagId(0), tenantId, target, name)
+    constructor(tenantId: TenantId, target: TagTarget, name: String, color: TagColor = TagColor.GRAY) :
+        this(TagId(0), tenantId, target, name, color)
 
     val id: TagId = id
 
@@ -30,8 +32,15 @@ class Tag private constructor(
     var name: String = normalizeName(name)
         private set
 
+    var color: TagColor = color
+        private set
+
     fun rename(name: String) {
         this.name = normalizeName(name)
+    }
+
+    fun changeColor(color: TagColor) {
+        this.color = color
     }
 
     /** 붙이는 쪽이 붙여도 되는 태그인지 판단할 때 쓰는 값. */
@@ -52,7 +61,7 @@ class Tag private constructor(
          * 저장되어 있던 값으로 되살린다. 리포지토리 구현만 쓴다.
          * 새로 만드는 것이 아니므로 권한이나 유일성 같은 생성 규칙은 다시 검사하지 않는다.
          */
-        fun restore(id: TagId, tenantId: TenantId, target: TagTarget, name: String): Tag =
-            Tag(id, tenantId, target, name)
+        fun restore(id: TagId, tenantId: TenantId, target: TagTarget, name: String, color: TagColor): Tag =
+            Tag(id, tenantId, target, name, color)
     }
 }

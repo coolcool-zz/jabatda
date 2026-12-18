@@ -11,6 +11,7 @@ object TagMapper {
             tenantId = tag.tenantId.value,
             target = tag.target,
             name = tag.name,
+            color = tag.color,
         )
 
     fun toDomain(entity: TagJpaEntity): Tag =
@@ -19,5 +20,6 @@ object TagMapper {
             tenantId = TenantId(entity.tenantId),
             target = entity.target,
             name = entity.name,
+            color = entity.color,
         )
 }

@@ -1,6 +1,7 @@
 package io.github.coolcool.jabatda.tag.infrastructure
 
 import io.github.coolcool.jabatda.common.domain.TagTarget
+import io.github.coolcool.jabatda.tag.domain.TagColor
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -29,4 +30,8 @@ class TagJpaEntity(
 
     @Column(name = "name")
     var name: String,
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "color")
+    var color: TagColor,
 )

@@ -35,6 +35,7 @@ import io.github.coolcool.jabatda.resource.domain.Resource
 import io.github.coolcool.jabatda.resource.infrastructure.ResourceJpaEntity
 import io.github.coolcool.jabatda.resource.infrastructure.ResourceMapper
 import io.github.coolcool.jabatda.tag.domain.Tag
+import io.github.coolcool.jabatda.tag.domain.TagColor
 import io.github.coolcool.jabatda.tag.infrastructure.TagJpaEntity
 import io.github.coolcool.jabatda.tag.infrastructure.TagMapper
 import io.github.coolcool.jabatda.tenant.domain.Tenant
@@ -194,6 +195,13 @@ class PersistenceSchemaTest(
         save(TagMapper.toEntity(Tag(acme, TagTarget.MEMBER, "3층")))
         save(TagMapper.toEntity(Tag(TenantId("other"), TagTarget.RESOURCE, "3층")))
         assertFailsWith<PersistenceException> { save(TagMapper.toEntity(Tag(acme, TagTarget.RESOURCE, "3층"))) }
+    }
+
+    @Test
+    fun `태그의 색을 저장하고 읽는다`() {
+        val id = assertNotNull(save(TagMapper.toEntity(Tag(acme, TagTarget.RESOURCE, "화상회의", TagColor.GREEN))).id)
+
+        assertEquals(TagColor.GREEN, TagMapper.toDomain(load<TagJpaEntity>(id)).color)
     }
 
     @Test
