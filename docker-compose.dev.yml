@@ -1,0 +1,30 @@
+# 로컬 개발용 DB만 띄운다. 백엔드와 프론트엔드는 개발 서버(bootRun, npm run dev)로 따로 띄운다.
+#
+#   .env.dev 파일에 DEV_DB_PASSWORD=<아무 값> 을 적는다. (.env.dev 는 git이 무시한다)
+#   docker compose -f docker-compose.dev.yml --env-file .env.dev up -d
+#
+# 운영용 docker-compose.yml 과 달리 DB 포트를 이 컴퓨터(127.0.0.1)에만 연다.
+# 프로젝트 이름과 볼륨이 달라서 운영용 구성과 데이터가 섞이지 않는다.
+
+name: jabatda-dev
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: jabatda
+      POSTGRES_USER: jabatda
+      POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:?.env.dev 파일에 DEV_DB_PASSWORD 를 정해야 한다}
+    ports:
+      - "127.0.0.1:${DEV_DB_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18 이미지는 데이터를 /var/lib/postgresql 아래에 둔다.
+      - dev-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jabatda -d jabatda"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  dev-db-data:

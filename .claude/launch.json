@@ -12,6 +12,15 @@
       "runtimeExecutable": "sh",
       "runtimeArgs": ["-c", "cd backend && ./gradlew bootRun"],
       "port": 8080
+    },
+    {
+      "name": "backend-postgres",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "set -a && . ./.env.dev && set +a && cd backend && SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:${DEV_DB_PORT:-5432}/jabatda SPRING_DATASOURCE_USERNAME=jabatda SPRING_DATASOURCE_PASSWORD=$DEV_DB_PASSWORD ./gradlew bootRun"
+      ],
+      "port": 8080
     }
   ]
 }
