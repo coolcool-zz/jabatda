@@ -5,6 +5,7 @@ import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PasswordServiceTest {
@@ -25,31 +26,21 @@ class PasswordServiceTest {
         tokens.save(RefreshToken.issue(userId, token, now, Duration.ofDays(14)))
 
     @Test
-    fun `비밀번호가 맞거나 잠기지 않을 만큼 틀리면 갱신 토큰은 그대로다`() {
-        assertEquals(PasswordCheckResult.MATCHED, service.verify(user, password))
-        assertEquals(PasswordCheckResult.MISMATCHED, service.verify(user, "wrong"))
+    fun `비밀번호를 확인하는 것만으로는 갱신 토큰이 지워지지 않는다`() {
+        assertTrue(service.verify(user, password))
+        repeat(10) { assertFalse(service.verify(user, "wrong")) }
 
         assertEquals(listOf("phone", "laptop"), tokens.tokensOf(user.id))
-    }
-
-    @Test
-    fun `틀려서 잠기면 그 사용자의 갱신 토큰을 모두 지운다`() {
-        repeat(5) { service.verify(user, "wrong") }
-        assertEquals(2, tokens.tokensOf(user.id).size)
-
-        assertEquals(PasswordCheckResult.LOCKED, service.verify(user, "wrong"))
-
-        assertTrue(tokens.tokensOf(user.id).isEmpty())
-        assertEquals(listOf("someone-else"), tokens.tokensOf(UserId(999)))
+        assertTrue(service.verify(user, password))
     }
 
     @Test
     fun `비밀번호를 바꾸면 바꾼 기기의 갱신 토큰만 남는다`() {
-        assertEquals(PasswordCheckResult.MATCHED, service.change(user, password, "newpass1!", laptop))
+        assertTrue(service.change(user, password, "newpass1!", laptop))
 
         assertEquals(listOf("laptop"), tokens.tokensOf(user.id))
         assertEquals(listOf("someone-else"), tokens.tokensOf(UserId(999)))
-        assertEquals(PasswordCheckResult.MATCHED, user.checkPassword("newpass1!", FakePasswordHasher))
+        assertTrue(user.checkPassword("newpass1!", FakePasswordHasher))
     }
 
     @Test
@@ -62,18 +53,9 @@ class PasswordServiceTest {
 
     @Test
     fun `현재 비밀번호가 틀리면 바뀌지 않고 갱신 토큰도 그대로다`() {
-        assertEquals(PasswordCheckResult.MISMATCHED, service.change(user, "wrong", "newpass1!", laptop))
+        assertFalse(service.change(user, "wrong", "newpass1!", laptop))
 
         assertEquals(listOf("phone", "laptop"), tokens.tokensOf(user.id))
-        assertEquals(1, user.failedLoginCount)
-    }
-
-    @Test
-    fun `비밀번호 변경에서 틀려 잠기면 갱신 토큰을 모두 지운다`() {
-        repeat(5) { service.verify(user, "wrong") }
-
-        assertEquals(PasswordCheckResult.LOCKED, service.change(user, "wrong", "newpass1!", laptop))
-
-        assertTrue(tokens.tokensOf(user.id).isEmpty())
+        assertTrue(user.checkPassword(password, FakePasswordHasher))
     }
 }

@@ -128,13 +128,12 @@ data class SystemAdminResponse(
     val loginId: String,
     val name: String,
     val email: String,
-    @get:JsonProperty("isLocked") val isLocked: Boolean,
     @get:JsonProperty("isSelf") val isSelf: Boolean,
     @get:JsonProperty("isInitial") val isInitial: Boolean,
 ) {
     companion object {
         fun from(result: SystemAdminResult) = SystemAdminResponse(
-            result.userId.value, result.loginId, result.name, result.email, result.locked, result.self, result.initial,
+            result.userId.value, result.loginId, result.name, result.email, result.self, result.initial,
         )
     }
 }
@@ -164,7 +163,6 @@ data class MemberResponse(
     val email: String,
     val role: MemberRole,
     val tagIds: List<Long>,
-    @get:JsonProperty("isLocked") val isLocked: Boolean,
     @get:JsonProperty("isSelf") val isSelf: Boolean,
 ) {
     companion object {
@@ -175,7 +173,6 @@ data class MemberResponse(
             email = result.email,
             role = result.role,
             tagIds = result.tagIds.map { it.value }.sorted(),
-            isLocked = result.locked,
             isSelf = result.self,
         )
     }

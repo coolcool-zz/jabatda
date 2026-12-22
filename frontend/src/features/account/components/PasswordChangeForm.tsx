@@ -53,8 +53,7 @@ export function PasswordChangeForm() {
         required
       />
       <p className={formStyles.note}>
-        바꾸면 다른 기기의 로그인은 끊기고 이 기기는 유지됩니다. 현재 비밀번호를 여러 번 틀리면
-        계정이 잠깁니다.
+        바꾸면 다른 기기의 로그인은 끊기고 이 기기는 유지됩니다.
       </p>
       {form.status === 'error' ? (
         <ErrorAlert title="비밀번호를 바꾸지 못했습니다">{form.message}</ErrorAlert>

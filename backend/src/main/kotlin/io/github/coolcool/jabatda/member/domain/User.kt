@@ -3,13 +3,6 @@ package io.github.coolcool.jabatda.member.domain
 import io.github.coolcool.jabatda.common.domain.DisplayName
 import io.github.coolcool.jabatda.common.domain.UserId
 
-enum class UserStatus {
-    ACTIVE,
-
-    /** 잠김. 비밀번호가 맞아도 로그인할 수 없고, 관리자의 비밀번호 초기화로만 풀린다. */
-    LOCKED,
-}
-
 /**
  * 사용자 계정. 로그인하는 주체이며 어느 tenant에도 속하지 않는다.
  * tenant 소속과 그 안에서의 역할은 [Member]가 가진다.
@@ -22,8 +15,6 @@ class User private constructor(
     password: PasswordHash,
     mustChangePassword: Boolean,
     id: UserId = UserId(0),
-    status: UserStatus = UserStatus.ACTIVE,
-    failedLoginCount: Int = 0,
 ) {
     val id: UserId = id
 
@@ -42,13 +33,6 @@ class User private constructor(
     var password: PasswordHash = password
         private set
 
-    var status: UserStatus = status
-        private set
-
-    /** 연속으로 비밀번호를 틀린 횟수. */
-    var failedLoginCount: Int = failedLoginCount
-        private set
-
     /** 켜져 있으면 비밀번호를 바꾸기 전에는 다른 기능을 쓸 수 없다. */
     var mustChangePassword: Boolean = mustChangePassword
         private set
@@ -57,75 +41,33 @@ class User private constructor(
     val isInitialSystemAdmin: Boolean
         get() = loginId == INITIAL_SYSTEM_ADMIN_LOGIN_ID
 
-    val isLocked: Boolean
-        get() = status == UserStatus.LOCKED
-
     /**
      * 비밀번호가 맞는지 확인한다. 로그인, 본인 비밀번호 변경, 탈퇴 어디서든 이 메서드를 거친다.
-     *
-     * - 잠긴 계정은 비밀번호를 대조하지 않고 [PasswordCheckResult.LOCKED]를 돌려준다.
-     * - 맞으면 틀린 횟수를 0으로 돌린다.
-     * - 틀리면 횟수를 올리고, 연속 [MAX_FAILED_ATTEMPTS]번을 넘으면 계정을 잠근다.
-     *
-     * 틀린 횟수가 저장되어야 하므로 틀렸을 때 예외를 던지지 않고 결과로 알린다.
-     * 호출한 쪽은 결과가 [PasswordCheckResult.LOCKED]이면 이 사용자의 `RefreshToken`을 모두 지워야 한다.
+     * 틀려도 계정의 상태는 바뀌지 않는다. 틀린 횟수를 세거나 계정을 잠그지 않는다.
      */
-    fun checkPassword(rawPassword: String, hasher: PasswordHasher): PasswordCheckResult {
-        if (isLocked) {
-            return PasswordCheckResult.LOCKED
-        }
-        if (hasher.matches(rawPassword, password)) {
-            failedLoginCount = 0
-            return PasswordCheckResult.MATCHED
-        }
-        failedLoginCount += 1
-        if (failedLoginCount > MAX_FAILED_ATTEMPTS) {
-            status = UserStatus.LOCKED
-            return PasswordCheckResult.LOCKED
-        }
-        return PasswordCheckResult.MISMATCHED
-    }
+    fun checkPassword(rawPassword: String, hasher: PasswordHasher): Boolean = hasher.matches(rawPassword, password)
 
     /**
      * 본인이 비밀번호를 바꾼다. 현재 비밀번호가 맞아야 바뀐다.
-     * 결과가 [PasswordCheckResult.MATCHED]일 때만 바뀐 것이다.
+     * 바뀌었으면 `true`, 현재 비밀번호가 틀려 바뀌지 않았으면 `false`다.
      * 새 비밀번호가 규칙에 맞지 않으면 예외를 던진다.
      */
-    fun changePassword(currentPassword: String, newPassword: String, hasher: PasswordHasher): PasswordCheckResult {
-        val result = checkPassword(currentPassword, hasher)
-        if (result != PasswordCheckResult.MATCHED) {
-            return result
+    fun changePassword(currentPassword: String, newPassword: String, hasher: PasswordHasher): Boolean {
+        if (!checkPassword(currentPassword, hasher)) {
+            return false
         }
         password = hasher.hash(RawPassword.of(newPassword, loginId))
         mustChangePassword = false
-        return result
+        return true
     }
 
     /**
-     * 관리자가 비밀번호를 임시 비밀번호로 초기화한다.
-     * 잠금이 풀리고 틀린 횟수가 0이 되며, 다음 로그인 때 비밀번호를 바꿔야 한다.
+     * 관리자가 비밀번호를 임시 비밀번호로 초기화한다. 다음 로그인 때 비밀번호를 바꿔야 한다.
      * 호출한 쪽은 이 사용자의 `RefreshToken`을 모두 지워야 한다.
      */
     fun resetPassword(temporaryPassword: String, hasher: PasswordHasher) {
         password = hasher.hash(RawPassword.of(temporaryPassword, loginId))
-        status = UserStatus.ACTIVE
-        failedLoginCount = 0
         mustChangePassword = true
-    }
-
-    /**
-     * 서버 기동 때 최초 전체 관리자가 잠겨 있으면 주어진 비밀번호로 되살린다.
-     * 잠겨 있지 않으면 아무것도 바꾸지 않고 `false`를 돌려준다.
-     */
-    fun recoverInitialSystemAdminIfLocked(rawPassword: String, hasher: PasswordHasher): Boolean {
-        check(isInitialSystemAdmin) { "최초 전체 관리자 계정이 아니다." }
-        if (!isLocked) {
-            return false
-        }
-        password = hasher.hash(RawPassword.of(rawPassword, loginId))
-        status = UserStatus.ACTIVE
-        failedLoginCount = 0
-        return true
     }
 
     /**
@@ -145,9 +87,6 @@ class User private constructor(
 
     companion object {
         const val NAME_MAX_LENGTH = 50
-
-        /** 연속으로 틀릴 수 있는 횟수. 이 횟수를 넘겨 틀리면 잠긴다. */
-        const val MAX_FAILED_ATTEMPTS = 5
 
         val INITIAL_SYSTEM_ADMIN_LOGIN_ID = LoginId("jabatda_admin")
         const val INITIAL_SYSTEM_ADMIN_NAME = "전체 관리자"
@@ -212,9 +151,7 @@ class User private constructor(
             name: String,
             email: Email,
             password: PasswordHash,
-            status: UserStatus,
-            failedLoginCount: Int,
             mustChangePassword: Boolean,
-        ): User = User(systemAdmin, loginId, name, email, password, mustChangePassword, id, status, failedLoginCount)
+        ): User = User(systemAdmin, loginId, name, email, password, mustChangePassword, id)
     }
 }

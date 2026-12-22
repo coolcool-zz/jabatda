@@ -9,7 +9,6 @@ import io.github.coolcool.jabatda.common.domain.MemberRemoved
 import io.github.coolcool.jabatda.common.domain.UserId
 import io.github.coolcool.jabatda.member.domain.AccountAdministration
 import io.github.coolcool.jabatda.member.domain.MemberRepository
-import io.github.coolcool.jabatda.member.domain.PasswordCheckResult
 import io.github.coolcool.jabatda.member.domain.PasswordService
 import io.github.coolcool.jabatda.member.domain.RefreshTokenRepository
 import io.github.coolcool.jabatda.member.domain.UserRepository
@@ -56,28 +55,26 @@ class MyAccountService(
         )
     }
 
-    @Transactional(noRollbackFor = [InvalidCredentialsException::class, AccountLockedException::class])
+    @Transactional
     fun changePassword(command: ChangePasswordCommand) {
         val user = userRepository.findById(command.userId) ?: throw UnauthenticatedException()
         val currentSession = command.rawRefreshToken
             ?.takeIf { it.isNotBlank() }
             ?.let { refreshTokenRepository.findByToken(secretTokens.hash(it)) }
-        val result = passwordService.change(user, command.currentPassword, command.newPassword, currentSession)
+        if (!passwordService.change(user, command.currentPassword, command.newPassword, currentSession)) {
+            throw InvalidCredentialsException(InvalidCredentialsException.Reason.CURRENT_PASSWORD)
+        }
         userRepository.save(user)
-        result.orThrow(InvalidCredentialsException.Reason.CURRENT_PASSWORD)
     }
 
     /** 탈퇴한다. 계정과 함께 그 사람이 한 예약도 사라진다. */
-    @Transactional(noRollbackFor = [InvalidCredentialsException::class, AccountLockedException::class])
+    @Transactional
     fun withdraw(command: WithdrawCommand) {
         val user = userRepository.findById(command.by.userId) ?: throw UnauthenticatedException()
         val member = memberRepository.findByUserId(user.id)
-        val result = accountAdministration.withdraw(command.by, user, command.password)
-        if (result == PasswordCheckResult.MATCHED) {
-            member?.let { events.publishEvent(MemberRemoved(it.id)) }
-        } else {
-            userRepository.save(user)
+        if (!accountAdministration.withdraw(command.by, user, command.password)) {
+            throw InvalidCredentialsException(InvalidCredentialsException.Reason.PASSWORD)
         }
-        result.orThrow(InvalidCredentialsException.Reason.PASSWORD)
+        member?.let { events.publishEvent(MemberRemoved(it.id)) }
     }
 }

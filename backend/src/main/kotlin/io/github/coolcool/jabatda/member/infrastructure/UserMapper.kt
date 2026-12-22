@@ -15,8 +15,6 @@ object UserMapper {
             name = user.name,
             email = user.email.value,
             password = user.password.value,
-            status = user.status,
-            failedLoginCount = user.failedLoginCount,
             mustChangePassword = user.mustChangePassword,
         )
 
@@ -28,8 +26,6 @@ object UserMapper {
             name = entity.name,
             email = Email(entity.email),
             password = PasswordHash(entity.password),
-            status = entity.status,
-            failedLoginCount = entity.failedLoginCount,
             mustChangePassword = entity.mustChangePassword,
         )
 }

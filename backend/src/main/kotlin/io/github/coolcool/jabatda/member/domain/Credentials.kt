@@ -80,15 +80,3 @@ interface PasswordHasher {
     /** [rawPassword]가 [hash]를 만든 비밀번호와 같은가. */
     fun matches(rawPassword: String, hash: PasswordHash): Boolean
 }
-
-/** 비밀번호 확인 결과. */
-enum class PasswordCheckResult {
-    /** 맞았다. */
-    MATCHED,
-
-    /** 틀렸다. 계정은 아직 잠기지 않았다. */
-    MISMATCHED,
-
-    /** 계정이 잠겨 있다. 이번에 틀려서 잠긴 경우도 포함한다. */
-    LOCKED,
-}

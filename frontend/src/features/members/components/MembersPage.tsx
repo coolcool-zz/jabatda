@@ -120,7 +120,6 @@ export function MembersPage() {
                         <th scope="col">이메일</th>
                         <th scope="col">역할</th>
                         <th scope="col">태그</th>
-                        <th scope="col">계정 상태</th>
                         <th scope="col">할 수 있는 일</th>
                       </tr>
                     </thead>
@@ -176,7 +175,7 @@ export function MembersPage() {
         >
           <p>
             {dialog.member.name}({dialog.member.loginId})의 비밀번호를 임시 비밀번호로 바꿉니다.
-            지금 비밀번호로는 로그인할 수 없게 되고, 잠긴 계정이면 함께 풀립니다.
+            지금 비밀번호로는 로그인할 수 없게 됩니다.
           </p>
         </ConfirmDialog>
       ) : null}

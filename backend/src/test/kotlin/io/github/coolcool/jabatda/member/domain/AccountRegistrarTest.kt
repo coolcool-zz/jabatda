@@ -154,10 +154,7 @@ class AccountRegistrarTest {
         assertEquals(FakeTemporaryPasswordGenerator.VALUE, provisioned.temporaryPassword)
         assertTrue(provisioned.user.mustChangePassword)
         assertFalse(provisioned.user.systemAdmin)
-        assertEquals(
-            PasswordCheckResult.MATCHED,
-            provisioned.user.checkPassword(provisioned.temporaryPassword, FakePasswordHasher),
-        )
+        assertTrue(provisioned.user.checkPassword(provisioned.temporaryPassword, FakePasswordHasher))
         val member = assertNotNull(provisioned.member)
         assertEquals(MemberRole.ADMIN, member.role)
         assertEquals(TenantId("newco"), member.tenantId)

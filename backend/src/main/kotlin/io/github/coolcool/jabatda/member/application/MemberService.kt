@@ -25,7 +25,6 @@ data class MemberResult(
     val email: String,
     val role: MemberRole,
     val tagIds: Set<TagId>,
-    val locked: Boolean,
     val self: Boolean,
 )
 
@@ -99,7 +98,6 @@ class MemberService(
         email = user.email.value,
         role = member.role,
         tagIds = member.tagIds,
-        locked = user.isLocked,
         self = user.id == by.userId,
     )
 }

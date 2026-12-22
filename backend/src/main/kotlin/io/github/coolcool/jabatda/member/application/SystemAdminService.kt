@@ -22,7 +22,6 @@ data class SystemAdminResult(
     val loginId: String,
     val name: String,
     val email: String,
-    val locked: Boolean,
     val self: Boolean,
     val initial: Boolean,
 )
@@ -59,7 +58,6 @@ class SystemAdminService(
                 loginId = it.loginId.value,
                 name = it.name,
                 email = it.email.value,
-                locked = it.isLocked,
                 self = it.id == by.userId,
                 initial = it.isInitialSystemAdmin,
             )
@@ -108,19 +106,14 @@ class InitialAdminService(
     private val log = LoggerFactory.getLogger(javaClass)
 
     /**
-     * 계정이 없으면 설정된 비밀번호로 만든다. 있는데 잠겨 있으면 설정된 비밀번호로 되살린다.
-     * 잠기지 않은 계정의 비밀번호는 건드리지 않는다. 사람이 바꾼 비밀번호를 재기동이 되돌리면 안 되기 때문이다.
+     * 계정이 없으면 설정된 비밀번호로 만든다. 이미 있으면 아무것도 하지 않는다.
+     * 사람이 바꾼 비밀번호를 재기동이 되돌리면 안 되기 때문이다.
      */
     @Transactional
     fun prepare() {
-        val password = authProperties.initialAdminPassword
-        val existing = userRepository.findByLoginId(User.INITIAL_SYSTEM_ADMIN_LOGIN_ID)
-        if (existing == null) {
-            userRepository.save(User.initialSystemAdmin(password, passwordHasher))
+        if (userRepository.findByLoginId(User.INITIAL_SYSTEM_ADMIN_LOGIN_ID) == null) {
+            userRepository.save(User.initialSystemAdmin(authProperties.initialAdminPassword, passwordHasher))
             log.info("최초 전체 관리자 계정({})을 만들었습니다.", User.INITIAL_SYSTEM_ADMIN_LOGIN_ID)
-        } else if (existing.recoverInitialSystemAdminIfLocked(password, passwordHasher)) {
-            userRepository.save(existing)
-            log.info("잠겨 있던 최초 전체 관리자 계정을 되살렸습니다.")
         }
     }
 }

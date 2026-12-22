@@ -54,7 +54,6 @@ export function MemberRow({
           ))}
         </div>
       </td>
-      <td>{member.isLocked ? <span className={styles.locked}>잠김</span> : null}</td>
       <td>
         <RowActions>
           <RowAction onClick={onEditTags}>태그</RowAction>

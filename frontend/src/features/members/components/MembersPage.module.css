@@ -18,12 +18,6 @@
   gap: var(--space-1);
 }
 
-.locked {
-  color: var(--color-error-strong);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-}
-
 .self {
   margin-left: var(--space-1);
   color: var(--color-text-muted);

@@ -100,7 +100,6 @@ class PersistenceSchemaTest(
         assertEquals(UserId(id), found.id)
         assertEquals(LoginId("hong.gildong"), found.loginId)
         assertEquals(Email("hong@example.com"), found.email)
-        assertEquals(0, found.failedLoginCount)
     }
 
     @Test

@@ -23,7 +23,7 @@ export function setMemberTags(
   return apiPut<Member>(`${membersPath(tenantId)}/${memberId}/tags`, { tagIds })
 }
 
-/** 비밀번호를 초기화하고 임시 비밀번호를 받는다. 잠긴 계정도 함께 풀린다. */
+/** 비밀번호를 초기화하고 임시 비밀번호를 받는다. */
 export async function resetMemberPassword(tenantId: string, memberId: number): Promise<string> {
   const result = await apiPost<{ temporaryPassword: string }>(
     `${membersPath(tenantId)}/${memberId}/password-reset`,

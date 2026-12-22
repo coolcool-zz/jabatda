@@ -23,7 +23,6 @@ class MemberApiTest : ApiTestSupport() {
             .andExpect(jsonPath("$[1].email").value("$loginId@example.com"))
             .andExpect(jsonPath("$[1].role").value("MEMBER"))
             .andExpect(jsonPath("$[1].isSelf").value(false))
-            .andExpect(jsonPath("$[1].isLocked").value(false))
     }
 
     @Test
@@ -91,17 +90,14 @@ class MemberApiTest : ApiTestSupport() {
     }
 
     @Test
-    fun `비밀번호를 초기화하면 잠금이 풀린다`() {
+    fun `비밀번호를 초기화하면 임시 비밀번호로만 로그인할 수 있다`() {
         val tenant = newTenant()
         val loginId = unique("usr")
         val member = memberIdOf(newMember(tenant, loginId))
-        repeat(6) { tryLogin(loginId, "Wrong-pass-1") }
-        send("GET", "${tenant.path}/members", tenant.admin).andExpect(jsonPath("$[?(@.id == $member)].isLocked").value(true))
 
         val temporaryPassword = send("POST", "${tenant.path}/members/$member/password-reset", tenant.admin)
             .andExpect(status().isOk).body()["temporaryPassword"].asString()
 
-        send("GET", "${tenant.path}/members", tenant.admin).andExpect(jsonPath("$[?(@.id == $member)].isLocked").value(false))
         tryLogin(loginId, PASSWORD).andExpectRejected(401, "INVALID_CREDENTIALS")
         login(loginId, temporaryPassword)
     }

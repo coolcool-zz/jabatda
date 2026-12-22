@@ -76,21 +76,12 @@ class AuthApiTest : ApiTestSupport() {
     }
 
     @Test
-    fun `비밀번호를 여섯 번 틀리면 잠기고 맞는 비밀번호로도 로그인할 수 없다`() {
+    fun `비밀번호를 여러 번 틀려도 계정은 잠기지 않는다`() {
         val tenant = newTenant()
-        repeat(5) { tryLogin(tenant.adminLoginId, "Wrong-pass-1").andExpectRejected(401, "INVALID_CREDENTIALS") }
-        tryLogin(tenant.adminLoginId, "Wrong-pass-1").andExpectRejected(423, "ACCOUNT_LOCKED")
-        tryLogin(tenant.adminLoginId, PASSWORD).andExpectRejected(423, "ACCOUNT_LOCKED")
-        // 잠기면 이미 로그인해 있던 곳의 갱신 토큰도 지워진다.
-        send("POST", "/api/auth/refresh", tenant.admin).andExpectRejected(401, "UNAUTHENTICATED")
-    }
-
-    @Test
-    fun `틀린 횟수는 맞게 로그인하면 0으로 돌아간다`() {
-        val tenant = newTenant()
-        repeat(5) { tryLogin(tenant.adminLoginId, "Wrong-pass-1").andExpectRejected(401, "INVALID_CREDENTIALS") }
+        repeat(10) { tryLogin(tenant.adminLoginId, "Wrong-pass-1").andExpectRejected(401, "INVALID_CREDENTIALS") }
+        // 틀린 것만으로는 이미 로그인해 있던 곳도 끊기지 않는다.
+        send("POST", "/api/auth/refresh", tenant.admin).andExpect(status().isOk)
         login(tenant.adminLoginId, PASSWORD)
-        repeat(5) { tryLogin(tenant.adminLoginId, "Wrong-pass-1").andExpectRejected(401, "INVALID_CREDENTIALS") }
     }
 
     @Test

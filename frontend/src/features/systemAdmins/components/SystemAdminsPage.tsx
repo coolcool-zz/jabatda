@@ -45,7 +45,6 @@ export function SystemAdminsPage() {
                   <th scope="col">ID</th>
                   <th scope="col">이름</th>
                   <th scope="col">이메일</th>
-                  <th scope="col">계정 상태</th>
                   <th scope="col">할 수 있는 일</th>
                 </tr>
               </thead>
@@ -59,7 +58,6 @@ export function SystemAdminsPage() {
                     </td>
                     <td>{admin.name}</td>
                     <td>{admin.email}</td>
-                    <td>{admin.isLocked ? <span className={styles.locked}>잠김</span> : null}</td>
                     <td>
                       {/* 초기화와 삭제는 다른 전체 관리자에게만 한다. 최초 계정은 삭제할 수 없다. */}
                       {admin.isSelf ? null : (
@@ -108,7 +106,7 @@ export function SystemAdminsPage() {
         >
           <p>
             {dialog.admin.name}({dialog.admin.loginId})의 비밀번호를 임시 비밀번호로 바꿉니다. 지금
-            비밀번호로는 로그인할 수 없게 되고, 잠긴 계정이면 함께 풀립니다.
+            비밀번호로는 로그인할 수 없게 됩니다.
           </p>
         </ConfirmDialog>
       ) : null}

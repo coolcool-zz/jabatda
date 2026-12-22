@@ -9,6 +9,7 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -90,14 +91,12 @@ class AccountAdministrationTest {
     @Test
     fun `tenant 관리자가 자기 tenant 구성원의 비밀번호를 초기화하면 임시 비밀번호가 나오고 로그인이 모두 끊긴다`() {
         val (target) = acmeMember
-        repeat(6) { target.checkPassword("wrong", FakePasswordHasher) }
 
         val temporary = administration.resetPassword(actorOf(acmeAdmin.first), target)
 
         assertEquals(FakeTemporaryPasswordGenerator.VALUE, temporary)
-        assertEquals(UserStatus.ACTIVE, target.status)
         assertTrue(target.mustChangePassword)
-        assertEquals(PasswordCheckResult.MATCHED, target.checkPassword(temporary, FakePasswordHasher))
+        assertTrue(target.checkPassword(temporary, FakePasswordHasher))
         assertTrue(tokens.tokensOf(target.id).isEmpty())
         assertEquals(1, tokens.tokensOf(acmeAdmin.first.id).size)
     }
@@ -185,7 +184,7 @@ class AccountAdministrationTest {
     fun `일반 사용자는 비밀번호가 맞으면 탈퇴할 수 있다`() {
         val (user, member) = acmeMember
 
-        assertEquals(PasswordCheckResult.MATCHED, administration.withdraw(actorOf(user), user, password))
+        assertTrue(administration.withdraw(actorOf(user), user, password))
 
         assertNull(users.findById(user.id))
         assertNull(members.findById(member.id))
@@ -193,26 +192,12 @@ class AccountAdministrationTest {
     }
 
     @Test
-    fun `탈퇴할 때 비밀번호가 틀리면 삭제되지 않고 틀린 횟수에 들어간다`() {
+    fun `탈퇴할 때 비밀번호가 틀리면 삭제되지 않는다`() {
         val (user) = acmeMember
 
-        assertEquals(PasswordCheckResult.MISMATCHED, administration.withdraw(actorOf(user), user, "wrong"))
+        assertFalse(administration.withdraw(actorOf(user), user, "wrong"))
 
         assertNotNull(users.findById(user.id))
-        assertEquals(1, user.failedLoginCount)
-    }
-
-    @Test
-    fun `탈퇴에서 6번째로 틀리면 계정이 잠기고 로그인이 모두 끊긴다`() {
-        val (user) = acmeMember
-        val actor = actorOf(user)
-        repeat(5) { administration.withdraw(actor, user, "wrong") }
-
-        assertEquals(PasswordCheckResult.LOCKED, administration.withdraw(actor, user, "wrong"))
-
-        assertNotNull(users.findById(user.id))
-        assertTrue(user.isLocked)
-        assertTrue(tokens.tokensOf(user.id).isEmpty())
     }
 
     @Test

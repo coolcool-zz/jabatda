@@ -1,10 +1,7 @@
 package io.github.coolcool.jabatda.member.infrastructure
 
-import io.github.coolcool.jabatda.member.domain.UserStatus
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
-import jakarta.persistence.EnumType
-import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
@@ -35,13 +32,6 @@ class UserJpaEntity(
     /** 해시한 비밀번호. */
     @Column(name = "password")
     var password: String,
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status")
-    var status: UserStatus,
-
-    @Column(name = "failed_login_count")
-    var failedLoginCount: Int,
 
     @Column(name = "must_change_password")
     var mustChangePassword: Boolean,

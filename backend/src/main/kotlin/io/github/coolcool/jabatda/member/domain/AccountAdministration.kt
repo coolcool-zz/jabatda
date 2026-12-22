@@ -73,18 +73,18 @@ class AccountAdministration(
 
     /**
      * 탈퇴한다. 일반 사용자 본인만 할 수 있고, 비밀번호가 맞아야 삭제된다.
-     * 결과가 `MATCHED`일 때만 삭제된 것이다. 틀린 것은 로그인 실패와 같은 횟수에 들어간다.
+     * 삭제했으면 `true`, 비밀번호가 틀려 삭제하지 않았으면 `false`다.
      */
-    fun withdraw(by: Actor, user: User, rawPassword: String): PasswordCheckResult {
+    fun withdraw(by: Actor, user: User, rawPassword: String): Boolean {
         val isOrdinaryMemberSelf = by is Actor.TenantMember && by.role == MemberRole.MEMBER && by.userId == user.id
         if (!isOrdinaryMemberSelf) {
             throw PermissionDeniedException("탈퇴는 일반 사용자 본인만 할 수 있다.")
         }
-        val result = passwordService.verify(user, rawPassword)
-        if (result == PasswordCheckResult.MATCHED) {
-            remove(user, memberRepository.findByUserId(user.id))
+        if (!passwordService.verify(user, rawPassword)) {
+            return false
         }
-        return result
+        remove(user, memberRepository.findByUserId(user.id))
+        return true
     }
 
     /** [by]가 [target]의 계정을 관리할 수 있는지 확인하고, [target]의 구성원 정보를 돌려준다. */

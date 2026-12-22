@@ -4,7 +4,6 @@ export type SystemAdmin = {
   loginId: string
   name: string
   email: string
-  isLocked: boolean
   /** 지금 로그인한 사람 자신인가. */
   isSelf: boolean
   /** 최초의 전체 관리자 계정인가. 삭제할 수 없다. */

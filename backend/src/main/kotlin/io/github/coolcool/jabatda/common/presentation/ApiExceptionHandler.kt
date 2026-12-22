@@ -7,7 +7,6 @@ import io.github.coolcool.jabatda.common.domain.DomainException
 import io.github.coolcool.jabatda.common.domain.InvalidValueException
 import io.github.coolcool.jabatda.common.domain.PermissionDeniedException
 import io.github.coolcool.jabatda.common.domain.TagNotAttachableException
-import io.github.coolcool.jabatda.member.application.AccountLockedException
 import io.github.coolcool.jabatda.member.application.InvalidCredentialsException
 import io.github.coolcool.jabatda.member.domain.EmailAlreadyUsedException
 import io.github.coolcool.jabatda.member.domain.InvitationAlreadyUsedException
@@ -104,13 +103,6 @@ class ApiExceptionHandler {
         }
         return reject(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", message)
     }
-
-    @ExceptionHandler(AccountLockedException::class)
-    fun handle(e: AccountLockedException) = reject(
-        HttpStatus.LOCKED,
-        "ACCOUNT_LOCKED",
-        "비밀번호를 여러 번 틀려 계정이 잠겼습니다. 관리자에게 비밀번호 초기화를 요청해 주세요.",
-    )
 
     @ExceptionHandler(InvalidRuleException::class)
     fun handle(e: InvalidRuleException) = reject(

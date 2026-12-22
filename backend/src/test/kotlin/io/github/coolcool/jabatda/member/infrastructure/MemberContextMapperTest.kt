@@ -16,7 +16,6 @@ import io.github.coolcool.jabatda.member.domain.Member
 import io.github.coolcool.jabatda.member.domain.PasswordHash
 import io.github.coolcool.jabatda.member.domain.RefreshToken
 import io.github.coolcool.jabatda.member.domain.User
-import io.github.coolcool.jabatda.member.domain.UserStatus
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,8 +34,6 @@ class MemberContextMapperTest {
             name = "홍길동",
             email = Email("hong@example.com"),
             password = PasswordHash("hashed-value"),
-            status = UserStatus.LOCKED,
-            failedLoginCount = 6,
             mustChangePassword = true,
         )
 
@@ -50,8 +47,6 @@ class MemberContextMapperTest {
         assertEquals("홍길동", restored.name)
         assertEquals(user.email, restored.email)
         assertEquals(user.password, restored.password)
-        assertEquals(UserStatus.LOCKED, restored.status)
-        assertEquals(6, restored.failedLoginCount)
         assertEquals(true, restored.mustChangePassword)
     }
 

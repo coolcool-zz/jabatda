@@ -14,20 +14,12 @@ class UserTest {
 
     private fun user(): User = User.signUp(LoginId("jiin.oh"), "지인", Email("jiin@example.com"), password, hasher)
 
-    private fun User.failTimes(times: Int): PasswordCheckResult {
-        var last = PasswordCheckResult.MATCHED
-        repeat(times) { last = checkPassword("wrong", hasher) }
-        return last
-    }
-
     @Test
     fun `초대로 가입한 사용자는 전체 관리자가 아니고 비밀번호를 바꿀 필요가 없다`() {
         val user = user()
 
         assertFalse(user.systemAdmin)
         assertFalse(user.mustChangePassword)
-        assertEquals(UserStatus.ACTIVE, user.status)
-        assertEquals(0, user.failedLoginCount)
         assertEquals(PasswordHash("hashed:$password"), user.password)
     }
 
@@ -52,33 +44,12 @@ class UserTest {
     }
 
     @Test
-    fun `비밀번호가 맞으면 틀린 횟수가 0으로 돌아간다`() {
-        val user = user()
-        user.failTimes(3)
-        assertEquals(3, user.failedLoginCount)
-
-        assertEquals(PasswordCheckResult.MATCHED, user.checkPassword(password, hasher))
-        assertEquals(0, user.failedLoginCount)
-    }
-
-    @Test
-    fun `연속 5번까지 틀려도 잠기지 않고 6번째에 잠긴다`() {
+    fun `비밀번호를 여러 번 틀려도 계정은 잠기지 않고 맞는 비밀번호는 통과한다`() {
         val user = user()
 
-        assertEquals(PasswordCheckResult.MISMATCHED, user.failTimes(5))
-        assertEquals(UserStatus.ACTIVE, user.status)
+        repeat(10) { assertFalse(user.checkPassword("wrong", hasher)) }
 
-        assertEquals(PasswordCheckResult.LOCKED, user.checkPassword("wrong", hasher))
-        assertEquals(UserStatus.LOCKED, user.status)
-    }
-
-    @Test
-    fun `잠긴 계정은 비밀번호가 맞아도 통과하지 못한다`() {
-        val user = user()
-        user.failTimes(6)
-
-        assertEquals(PasswordCheckResult.LOCKED, user.checkPassword(password, hasher))
-        assertEquals(UserStatus.LOCKED, user.status)
+        assertTrue(user.checkPassword(password, hasher))
     }
 
     @Test
@@ -87,27 +58,17 @@ class UserTest {
             LoginId("jiin.oh"), "지인", Email("jiin@example.com"), "temp1234!", hasher, systemAdmin = false,
         )
 
-        assertEquals(PasswordCheckResult.MATCHED, user.changePassword("temp1234!", "newpass1!", hasher))
+        assertTrue(user.changePassword("temp1234!", "newpass1!", hasher))
         assertFalse(user.mustChangePassword)
-        assertEquals(PasswordCheckResult.MATCHED, user.checkPassword("newpass1!", hasher))
+        assertTrue(user.checkPassword("newpass1!", hasher))
     }
 
     @Test
-    fun `현재 비밀번호가 틀리면 바뀌지 않고 틀린 횟수에 들어간다`() {
+    fun `현재 비밀번호가 틀리면 바뀌지 않는다`() {
         val user = user()
 
-        assertEquals(PasswordCheckResult.MISMATCHED, user.changePassword("wrong", "newpass1!", hasher))
-        assertEquals(1, user.failedLoginCount)
+        assertFalse(user.changePassword("wrong", "newpass1!", hasher))
         assertEquals(PasswordHash("hashed:$password"), user.password)
-    }
-
-    @Test
-    fun `비밀번호 변경에서 틀린 것도 6번째면 잠긴다`() {
-        val user = user()
-        user.failTimes(5)
-
-        assertEquals(PasswordCheckResult.LOCKED, user.changePassword("wrong", "newpass1!", hasher))
-        assertTrue(user.isLocked)
     }
 
     @Test
@@ -119,16 +80,14 @@ class UserTest {
     }
 
     @Test
-    fun `비밀번호를 초기화하면 잠금이 풀리고 횟수가 0이 되며 변경이 강제된다`() {
+    fun `비밀번호를 초기화하면 임시 비밀번호로 바뀌고 변경이 강제된다`() {
         val user = user()
-        user.failTimes(6)
 
         user.resetPassword("temp1234!", hasher)
 
-        assertEquals(UserStatus.ACTIVE, user.status)
-        assertEquals(0, user.failedLoginCount)
         assertTrue(user.mustChangePassword)
-        assertEquals(PasswordCheckResult.MATCHED, user.checkPassword("temp1234!", hasher))
+        assertTrue(user.checkPassword("temp1234!", hasher))
+        assertFalse(user.checkPassword(password, hasher))
     }
 
     @Test
@@ -149,26 +108,5 @@ class UserTest {
         User.createWithTemporaryPassword(
             LoginId("other.admin"), "관리자", Email("admin@example.com"), "temp1234!", hasher, systemAdmin = true,
         ).requireDeletable()
-    }
-
-    @Test
-    fun `최초 전체 관리자가 잠겨 있지 않으면 재기동해도 비밀번호를 덮어쓰지 않는다`() {
-        val admin = User.initialSystemAdmin(password, hasher)
-        admin.failTimes(2)
-
-        assertFalse(admin.recoverInitialSystemAdminIfLocked("envpass1!", hasher))
-        assertEquals(PasswordHash("hashed:$password"), admin.password)
-        assertEquals(2, admin.failedLoginCount)
-    }
-
-    @Test
-    fun `최초 전체 관리자가 잠겨 있으면 주어진 비밀번호로 되살린다`() {
-        val admin = User.initialSystemAdmin(password, hasher)
-        admin.failTimes(6)
-
-        assertTrue(admin.recoverInitialSystemAdminIfLocked("envpass1!", hasher))
-        assertEquals(UserStatus.ACTIVE, admin.status)
-        assertEquals(0, admin.failedLoginCount)
-        assertEquals(PasswordCheckResult.MATCHED, admin.checkPassword("envpass1!", hasher))
     }
 }

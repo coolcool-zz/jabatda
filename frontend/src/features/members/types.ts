@@ -8,7 +8,6 @@ export type Member = {
   email: string
   role: MemberRole
   tagIds: number[]
-  isLocked: boolean
   /** 지금 로그인한 사람 자신인가. */
   isSelf: boolean
 }
