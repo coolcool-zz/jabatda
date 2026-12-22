@@ -51,3 +51,6 @@ build/
 .env.*
 !.env.example
 *.log
+
+### 배포 스크립트가 만드는 DB 백업 ###
+backups/
